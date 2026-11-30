@@ -18,10 +18,28 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/Marcelao98/Fierium/releases/latest"><img alt="Baixar pra Linux" src="https://img.shields.io/badge/Baixar-Linux_(.rpm_·_AppImage)-f1d9a0?style=for-the-badge&labelColor=0b0a1a&logo=linux&logoColor=f1d9a0"></a>
+  <a href="https://github.com/Marcelao98/Fierium/releases/latest"><img alt="Baixar pra Windows" src="https://img.shields.io/badge/Baixar-Windows_(.exe_·_.msi)-a99be6?style=for-the-badge&labelColor=0b0a1a&logo=windows&logoColor=a99be6"></a>
+</p>
+
+<p align="center">
   <img src="docs/imagens/inicio.jpg" width="92%" alt="O Início do Fierium: continuar lendo Dom Casmurro, uma marcação antiga que volta e as obras em andamento">
 </p>
 
 ---
+
+## Baixar
+
+Os instaladores ficam na [página de versões](https://github.com/Marcelao98/Fierium/releases/latest) e são gerados pelo GitHub a cada versão nova (tag `v*`).
+
+| Sistema | Arquivo | Como instalar |
+|---|---|---|
+| **Fedora** / openSUSE | `Fierium-*.x86_64.rpm` | `sudo dnf install ./Fierium-*.x86_64.rpm` |
+| **Qualquer Linux** | `Fierium_*_amd64.AppImage` | `chmod +x Fierium_*.AppImage` e abrir |
+| **Windows 10/11** | `Fierium_*_x64-setup.exe` (ou `.msi`) | abrir o instalador |
+
+> Ainda é **versão de teste**. No Windows, o instalador ainda não é assinado: se aparecer "O Windows protegeu o
+> computador", clique em **Mais informações → Executar assim mesmo**. Os seus arquivos nunca são alterados.
 
 ## O que é
 
@@ -35,8 +53,13 @@ Na prática, é uma **biblioteca pessoal com leitores integrados**:
 - **Ler sem distração.** A interface some enquanto você lê; temas de papel, sépia, noite e tinta.
 - **Marcar e pensar.** Cores com o significado que você der, notas, ligações entre trechos de livros diferentes,
   tudo exportável em Markdown.
-- **Estatísticas sem culpa.** Tempo, sequência e metas fazem parte do produto; no app Linux elas ficam desativadas até
-  a implementação das estatísticas reais. Os números de demonstração aparecem apenas no navegador.
+- **Ler de verdade.** PDF e EPUB com temas que repintam a página, sumário, régua pra pular, menu rápido no botão
+  direito, **busca no livro** (Ctrl+F, sem acento) e "voltar" pra onde você estava.
+- **Corrigir exercícios no livro.** Modo exercícios: um clique põe ✓, outro troca pra ✗ ou ?, com o placar por
+  capítulo e a % de acerto.
+- **Descobrir.** Os clássicos de domínio público (Project Gutenberg) aparecem em cinza na biblioteca: um clique e baixa.
+- **Estatísticas sem culpa** *(em breve)*. Tempo, sequência e metas fazem parte do produto, mas ainda não contam a
+  leitura real: no programa a tela avisa isso; os números de demonstração aparecem só no navegador.
 - **Seu, pra sempre.** Funciona sem internet, sem conta, e nunca altera os seus arquivos.
 
 O Fierium vai **substituir o [KOFlibrary](https://github.com/Marcelao98/KOFLibrary)** quando fizer tudo o que ele faz.
@@ -65,30 +88,16 @@ O Fierium vai **substituir o [KOFlibrary](https://github.com/Marcelao98/KOFLibra
 > **Próximo checkpoint: validar a leitura no Linux.** O cartão [lendo/CONTINUAR](docs/cartoes/lendo/CONTINUAR.md)
 > registra os testes feitos e o que ainda falta conferir no Tauri.
 
-## Estado atual no Linux
+## Estado atual
 
-O Tauri já conecta a biblioteca local em SQLite e abre PDFs pelo protocolo interno `fierium://`. PDFs grandes usam
-requisições por intervalos; como o PDF.js não reconhece esse esquema como HTTP, o app fornece um transporte Range
-próprio. A correção foi confirmada com um PDF real de 19 MB que antes não renderizava.
-
-O motor de EPUB e seus fluxos de navegador estão implementados, mas ainda falta confirmar a abertura e a retomada de
-posição de um EPUB no Tauri. A retomada de posição também precisa de conferência no app instalado. As estatísticas
-reais ainda não foram ligadas ao Rust: no Tauri, a tela informa isso e não exibe os números fictícios do exemplo.
-
-No Linux, o build desta trilha gerou `.deb` e `.rpm`. O AppImage não foi gerado porque o download do runtime `AppRun`
-expirou. Para instalar um pacote já gerado:
-
-```bash
-sudo apt install ./target/release/bundle/deb/Fierium_*_amd64.deb
-```
-
-No Fedora:
-
-```bash
-sudo dnf install ./target/release/bundle/rpm/Fierium-*.x86_64.rpm
-```
-
-Esses arquivos ficam em `target/` e são artefatos locais; para gerar novamente, use `pnpm tauri build --bundles deb,rpm`.
+| | |
+|---|---|
+| ✅ Biblioteca | SQLite local, pastas, metadados e capas de dentro do arquivo, obra ≠ arquivo (edições), catálogo do Gutenberg |
+| ✅ PDF | aos pedaços (PDFs de centenas de MB), temas, sumário, régua, busca, marcações que cruzam páginas |
+| ✅ EPUB | capítulos, posição exata, sumário, busca em todos os capítulos, marcações |
+| ✅ Marcações | cores com significado, notas, citações, exportar em Markdown, selos de exercício |
+| ⬜ Estatísticas reais | só demonstração no navegador; o programa ainda não registra sessões de leitura (M8) |
+| ⬜ Mangá/HQ | CBZ/CBR depois (M6) |
 
 ## Roadmap
 
@@ -102,8 +111,8 @@ Checklist completo em [docs/ROADMAP.md](docs/ROADMAP.md).
 | ⏸️ | **M2** Programa Linux (Tauri 2) | núcleo Rust, log em arquivo, `.deb` e `.rpm`; AppImage pendente |
 | ⏭️ | **M1.5** Identidade de Fieri | o sonho, os mundos, as constelações, o selo |
 | 🟨 | **M3** Biblioteca de verdade | SQLite e pastas conectados; metadados e aceite pendentes |
-| 🟨 | **M4** Leitor de PDF | PDF por intervalos e páginas sob demanda; recursos e aceite pendentes |
-| ⬜ | **M7 · M8** Marcações e estatísticas reais | no PDF, com a sua leitura de verdade |
+| 🟨 | **M4** Leitor de PDF | intervalos, temas, sumário, régua, busca; zoom e cortar margens pendentes |
+| 🟨 | **M7** Marcações · ⬜ **M8** estatísticas reais | marcações no PDF e EPUB prontas; estatísticas reais a fazer |
 | 🟨 | **M5** Leitor de EPUB · ⬜ **M6** mangá | motor EPUB implementado; validar Tauri; CBZ/CBR depois |
 | ⬜ | **M9 · M10** Backup, importar o KOFlibrary, v1.0 Linux | atualização assinada |
 | ⬜ | **M11–M13** Windows, Android, sincronia | e aí o KOFlibrary se aposenta |
@@ -151,7 +160,8 @@ pnpm install
 |---|---|
 | `pnpm dev` | a interface no navegador (http://localhost:5180) com a biblioteca de exemplo |
 | `pnpm tauri dev` | o programa de verdade (Rust + interface) |
-| `pnpm pacote:linux` | gera `.deb` e AppImage em `target/release/bundle/` |
+| `pnpm pacote:linux` | gera `.deb` e AppImage em `target/release/bundle/` (no Fedora: `pnpm tauri build --bundles rpm`) |
+| `git tag v0.x.y && git push --tags` | o GitHub gera os instaladores de Linux e Windows e publica a versão |
 | `pnpm check` | formato, lint (camadas e fronteiras), tipos e testes da interface |
 | `pnpm check:rust` | formato, clippy e testes do Rust |
 | `pnpm e2e` | testes de fluxo no Chromium, com prints em `apps/app/e2e/prints/` |
