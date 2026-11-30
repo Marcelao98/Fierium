@@ -52,10 +52,26 @@ export interface OpcoesMotor {
   eventos: EventosMotor;
 }
 
+export interface ItemSumario {
+  titulo: string;
+  /** posição no formato do motor (PDF: "pagina:0"; EPUB: href ou CFI) */
+  alvo: string;
+  /** 0 = capítulo, 1 = seção… */
+  nivel: number;
+  /** página (PDF), quando se sabe */
+  pagina?: number | undefined;
+}
+
 export interface SessaoLeitura {
   aplicarAparencia(a: ConfigLeitura): void;
   mostrarMarcacoes(marcacoes: Marcacao[], cores: CorMarcacao[], selecionada?: string | null): void;
   irPara(alvo: { posicao: string } | { marcacaoId: string }): void;
+  /** navegação rápida: pula pra um ponto do livro (0..1); opcional */
+  irParaFracao?(fracao: number): void;
+  /** o sumário do livro (capítulos do PDF ou do EPUB); `alvo` vai pro irPara como posição */
+  sumario?(): Promise<ItemSumario[]>;
+  /** total de páginas (só PDF), pra mostrar "página N de M" na navegação */
+  paginas?: number;
   /** desfaz a seleção do texto (depois de marcar) */
   limparSelecao(): void;
   desmontar(): void;

@@ -33,6 +33,8 @@ interface Pagina {
   desenhadaEm: number; // escala*dpr do canvas atual
   tarefa: RenderTask | null;
   pedido: number; // contador pra ignorar desenhos antigos
+  /** escala do desenho em andamento (0 = nenhum): não recomeça um desenho que já está saindo na mesma escala */
+  desenhandoEm: number;
   conhecida: boolean; // dimensões reais já lidas
   /** pixels como o pdf.js desenhou, guardados enquanto um tema repinta o canvas (null = o canvas está cru) */
   crua: ImageData | null;
@@ -130,7 +132,13 @@ export const motorPdf: MotorDeLeitura = {
         op.eventos.erro('PDF_INTERVALO', 'Não consegui carregar uma parte deste PDF.', String(e));
       });
       controle.transporte.transportReady();
-      controle.tarefa = pdfjs.getDocument({ range: controle.transporte });
+      // pedaços de 1 MiB (cada pedaço é uma ida ao protocolo fierium://) e sem baixar o arquivo inteiro no fundo:
+      // o pdf.js só pede o que as páginas na tela precisam, então a página aparece sem disputar com o resto
+      controle.tarefa = pdfjs.getDocument({
+        range: controle.transporte,
+        rangeChunkSize: 1 << 20,
+        disableAutoFetch: true,
+      });
       return controle.tarefa.promise;
     })();
     let documento: PDFDocumentProxy;
@@ -160,6 +168,7 @@ export const motorPdf: MotorDeLeitura = {
         desenhadaEm: 0,
         tarefa: null,
         pedido: 0,
+        desenhandoEm: 0,
         conhecida: false,
         crua: null,
         texto: null,
@@ -197,6 +206,9 @@ export const motorPdf: MotorDeLeitura = {
       });
       lista.style.height = `${y}px`;
       lista.style.width = `${maior + 2 * ESPACO}px`;
+      // barra lateral (horizontal) só quando o zoom deixa a página mais larga que a tela; sem isso sobrava uma
+      // barra que rolava uns pixels e não servia pra nada
+      rolagem.dataset.largo = String(maior + 2 * ESPACO > rolagem.clientWidth + 1);
     }
 
     function posicaoAtual(): PosicaoPdf {
@@ -232,6 +244,7 @@ export const motorPdf: MotorDeLeitura = {
       p.pedido++;
       p.tarefa?.cancel();
       p.tarefa = null;
+      p.desenhandoEm = 0;
       if (p.canvas) {
         p.canvas.width = 0; // devolve a memória do bitmap
         p.canvas.remove();
@@ -274,8 +287,11 @@ export const motorPdf: MotorDeLeitura = {
       const p = paginas[i]!;
       const chave = escala() * dpr();
       if (p.canvas && p.desenhadaEm === chave) return;
+      // já está desenhando nesta escala: deixa terminar (antes, cada rolagem cancelava e recomeçava a página)
+      if (p.desenhandoEm === chave) return;
       const meu = ++p.pedido;
       p.tarefa?.cancel();
+      p.desenhandoEm = chave;
       try {
         const pg = await pagina(i);
         if (desmontada || meu !== p.pedido) return;
@@ -293,7 +309,7 @@ export const motorPdf: MotorDeLeitura = {
         canvas.width = Math.max(1, Math.floor(vp.width));
         canvas.height = Math.max(1, Math.floor(vp.height));
         canvas.className = 'fl-pdf-canvas';
-        const ctx = canvas.getContext('2d');
+        const ctx = canvas.getContext('2d', { alpha: false });
         if (!ctx) return;
         const tarefa = pg.render({ canvasContext: ctx, viewport: vp });
         p.tarefa = tarefa;
@@ -304,11 +320,13 @@ export const motorPdf: MotorDeLeitura = {
         p.crua = null; // canvas novo, cru
         pintar(p);
         p.desenhadaEm = chave;
+        p.desenhandoEm = 0;
         p.tarefa = null;
         p.el.append(canvas);
         p.el.dataset.pronta = 'sim';
         void camadaDeTexto(i, pg);
       } catch (e) {
+        if (meu === p.pedido) p.desenhandoEm = 0;
         if ((e as { name?: string } | null)?.name === 'RenderingCancelledException') return;
         if (meu === p.pedido) op.eventos.erro('PDF_PAGINA', `Não consegui desenhar a página ${i + 1} do PDF.`);
       }
@@ -599,6 +617,12 @@ export const motorPdf: MotorDeLeitura = {
     larguraVista = rolagem.clientWidth;
     base = escalaBase(larguraVista || alvo.clientWidth || 800, paginas[0]!.w);
     disposicao();
+    // a barra vertical aparece depois da primeira disposição e come a largura sem disparar o ResizeObserver
+    if (rolagem.clientWidth && rolagem.clientWidth !== larguraVista) {
+      larguraVista = rolagem.clientWidth;
+      base = escalaBase(larguraVista, paginas[0]!.w);
+      disposicao();
+    }
     aplicarTema(op.aparencia);
     const inicial = op.alvo && 'posicao' in op.alvo ? lerPosicao(op.alvo.posicao) : null;
     const irParaAlvo = (a: { posicao: string } | { marcacaoId: string }) => {
@@ -614,6 +638,7 @@ export const motorPdf: MotorDeLeitura = {
       if (p) {
         rolarPara(p);
         atualizarJanela();
+        avisarPosicao();
       }
     };
     if (op.alvo && 'marcacaoId' in op.alvo) irParaAlvo(op.alvo);
@@ -621,7 +646,43 @@ export const motorPdf: MotorDeLeitura = {
     atualizarJanela();
     emitirPosicao(); // a casca precisa saber a página já na abertura (marcador de página, menu), sem esperar rolar
 
+    /** o destino de um item do sumário do pdf.js → página (1..n) */
+    async function paginaDoDestino(dest: unknown): Promise<number | undefined> {
+      try {
+        const d = typeof dest === 'string' ? await documento.getDestination(dest) : (dest as unknown[] | null);
+        const ref = d?.[0];
+        if (ref == null) return undefined;
+        const i = typeof ref === 'number' ? ref : await documento.getPageIndex(ref as never);
+        return i + 1;
+      } catch {
+        // destino quebrado no PDF: o item fica sem página (não aparece no sumário)
+        return undefined;
+      }
+    }
+
     return {
+      paginas: n,
+      irParaFracao(f) {
+        const x = Math.min(1, Math.max(0, f)) * n;
+        const pagina = Math.min(n, Math.floor(x) + 1);
+        rolarPara({ pagina, fracao: Math.min(0.999, x - (pagina - 1)) });
+        atualizarJanela();
+        avisarPosicao();
+      },
+      async sumario() {
+        type No = { title: string; dest: unknown; items: No[] };
+        const raiz = ((await documento.getOutline()) ?? []) as No[];
+        const saida: { titulo: string; alvo: string; nivel: number; pagina?: number }[] = [];
+        const andar = async (nos: No[], nivel: number) => {
+          for (const no of nos) {
+            const pagina = await paginaDoDestino(no.dest);
+            if (pagina) saida.push({ titulo: no.title || `Página ${pagina}`, alvo: `${pagina}:0`, nivel, pagina });
+            if (no.items?.length && nivel < 3) await andar(no.items, nivel + 1);
+          }
+        };
+        await andar(raiz, 0);
+        return saida;
+      },
       aplicarAparencia: aplicarTema,
       mostrarMarcacoes(novas, novasCores, sel) {
         marcacoes = novas;

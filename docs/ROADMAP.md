@@ -217,8 +217,12 @@ acha por autor sem acento; abrir com 2.000 arquivos cumpre o orçamento.
 > Cartões e ondas: [cartoes/m4/ONDAS.md](cartoes/m4/ONDAS.md) (8 cartões; o motor sozinho na onda 1).
 
 - [x] pdf.js recebendo aos pedaços (inclui transporte Range explícito no `fierium://`); desenha só as páginas perto da tela
+- [x] Rolagem certa (uma barra só, sem barra horizontal sobrando) e desenho sem recomeçar a cada rolagem; pdf.js só
+      pede o que a tela precisa (pedaços de 1 MiB, sem baixar tudo no fundo) — 17/11, falta o Marcelo conferir
+- [x] Navegação rápida: régua arrastável ("Página N de M"), menu rápido (botão direito/F2) com "Ir para a página"
 - [ ] Zoom (largura, página inteira, livre), página dupla
-- [ ] Sumário e busca no livro
+- [x] Sumário (outline do PDF, no menu rápido)
+- [ ] Busca no livro
 - [ ] Cortar margens
 - [ ] Temas que repintam a página (o Pintor do KOFlibrary, reescrito), brilho, contraste, luz quente
 - [ ] Posição exata salva
@@ -233,7 +237,8 @@ e abrir volta na mesma página.
 - [x] Conferido no app de verdade (WebKitGTK, Fedora): abrir, mudar de capítulo, tema da página, marcar com nota e
       voltar no lugar ao reabrir
 - [ ] Fonte, tamanho, entrelinha, margens, justificar; página ou rolagem; colunas na tela larga
-- [ ] Temas de leitura; sumário; busca no livro
+- [x] Sumário (toc, no menu rápido) e pular pra qualquer ponto (régua e "Ir para %")
+- [ ] Temas de leitura; busca no livro
 - [ ] Posição exata (CFI)
 
 **Aceite (CP5):** teus EPUBs abrem com capa, sumário e as tuas preferências; mudar a fonte não perde a posição.

@@ -100,9 +100,18 @@ test('PDF: menu do botão direito, notas deste livro e citação nas Notas', asy
     .poll(() => marcas.locator(`xpath=self::*[@data-id="${anotada}"]`).first().getAttribute('style'))
     .not.toBe(estiloAntes);
 
-  // 5) sem seleção: menu da página → Notas deste livro lista, filtra e leva ao trecho
+  // 5) sem seleção: o botão direito abre o menu rápido; dá pra trocar pra o menu de marcação ali mesmo
   const pg = (await page.locator('.fl-pdf-pagina[data-pagina="1"]').boundingBox())!;
-  await direito(page, pg.x + pg.width * 0.5, Math.min(pg.y + pg.height * 0.9, 700));
+  const ondePagina = [pg.x + pg.width * 0.5, Math.min(pg.y + pg.height * 0.9, 700)] as const;
+  await direito(page, ...ondePagina);
+  const rapido = page.getByRole('dialog', { name: 'Menu rápido' });
+  await expect(rapido).toBeVisible();
+  await rapido.getByRole('button', { name: 'Botão direito abre: próximo' }).click();
+  await expect(rapido.locator('li', { hasText: 'Botão direito abre' }).locator('b')).toHaveText('Menu de marcação');
+  await page.keyboard.press('Escape');
+  await expect(rapido).toBeHidden();
+  // menu da página → Notas deste livro lista, filtra e leva ao trecho
+  await direito(page, ...ondePagina);
   for (const nome of ['Marcar esta página', 'Notas deste livro', 'Tema da página…', 'Copiar o número da página'])
     await expect(menu.getByRole('menuitem', { name: nome })).toBeVisible();
   await page.waitForTimeout(400); // a animação do menu termina
@@ -208,14 +217,14 @@ test('EPUB: menu do botão direito, notas deste livro e citação nas Notas', as
   await menu.getByRole('menuitemradio', { name: 'Dúvida' }).click();
   await expect.poll(fill).not.toBe(corAntes);
 
-  // 5) página: menu sem seleção (sem "copiar o número da página" no EPUB) e o painel Notas deste livro
+  // 5) página: o botão direito sem seleção abre o menu rápido, e dele o painel Notas deste livro
   const margem = (await page.locator('.fl-epub').boundingBox())!;
   await direito(page, margem.x + 8, margem.y + margem.height - 8);
-  await expect(menu.getByRole('menuitem', { name: 'Marcar esta página' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Copiar o número da página' })).toHaveCount(0);
+  const rapido = page.getByRole('dialog', { name: 'Menu rápido' });
+  await expect(rapido.getByText('Marcar esta página')).toBeVisible();
   await page.waitForTimeout(400); // a animação do menu termina
   await page.screenshot({ path: `${PRINTS}/m7-menu-pagina-epub.png` });
-  await menu.getByRole('menuitem', { name: 'Notas deste livro' }).click();
+  await rapido.getByText(/^Notas deste livro/).click();
   const painel = page.getByRole('complementary', { name: 'Notas deste livro' });
   await expect(painel.getByText('Dragão de novo')).toBeVisible();
   await painel.getByRole('button', { name: /Todas/ }).click();

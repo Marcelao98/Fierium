@@ -160,6 +160,9 @@ export const motorTexto: MotorDeLeitura = {
     artigo.addEventListener('click', clicou);
 
     const sessao: SessaoLeitura = {
+      irParaFracao(f) {
+        rolagem.scrollTop = Math.min(1, Math.max(0, f)) * (rolagem.scrollHeight - rolagem.clientHeight);
+      },
       aplicarAparencia(a) {
         alvo.style.setProperty('--l-tamanho', `${a.tamanho}px`);
         alvo.style.setProperty('--l-entrelinha', String(a.entrelinha));

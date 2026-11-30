@@ -6,6 +6,7 @@ import type { Ancora, ConfigLeitura, Marcacao, PaginaLeitura, TemaLeitura } from
 import {
   escolherMotor,
   MOTORES,
+  TEMAS_PAGINA,
   type Caixa,
   type PedidoMenu,
   type SessaoLeitura,
@@ -20,6 +21,8 @@ import { useConfig, useConfigApp, useFatia, useServicos } from '../../nucleo/con
 import { fecharLeitura, type Leitura } from '../../nucleo/navegacao';
 import { Balao } from './Balao';
 import { MenuContexto } from './MenuContexto';
+import { MenuRapido, type ItemRapido } from './MenuRapido';
+import { Regua, rotuloDaPosicao } from './Regua';
 import { PainelNotas } from './PainelNotas';
 import { itensDoMenu, type CasoMenu } from './menuItens';
 import { PainelPagina } from './PainelPagina';
@@ -51,12 +54,34 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
   const [painel, setPainel] = useState<'aparencia' | 'notas' | null>(null);
   const [balao, setBalao] = useState<EstadoBalao | null>(null);
   const [menu, setMenu] = useState<PedidoMenu | null>(null);
+  const [rapido, setRapido] = useState(false);
+  /** o que o motor montado oferece pra navegar (chega depois de montar) */
+  const [nav, setNav] = useState<{ paginas?: number | undefined; pular: boolean; sumario: boolean }>({
+    pular: false,
+    sumario: false,
+  });
   const selecaoAtual = useRef<Selecao | null>(null);
   const [previa, setPrevia] = useState<PaginaLeitura | null>(null);
   const palco = useRef<HTMLDivElement>(null);
   const sessao = useRef<SessaoLeitura | null>(null);
   const tempoVeu = useRef(0);
   const posicaoAtual = useRef('');
+  // o motor guarda o callback do menu desde a montagem: a escolha do botão direito vai por ref
+  const direitoAbreRapido = useRef(true);
+  direitoAbreRapido.current = (cfg?.botaoDireito ?? 'rapido') === 'rapido';
+
+  // enquanto o livro está aberto, a página de trás (a biblioteca) não rola: no WebKitGTK a barra dela é desenhada
+  // por cima de tudo, bem em cima da barra do PDF, e rolar nela só mexia na biblioteca escondida
+  useEffect(() => {
+    const raiz = document.documentElement;
+    const antes = [raiz.style.overflow, document.body.style.overflow];
+    raiz.style.overflow = 'hidden';
+    document.body.style.overflow = 'hidden';
+    return () => {
+      raiz.style.overflow = antes[0]!;
+      document.body.style.overflow = antes[1]!;
+    };
+  }, []);
 
   // abrir a obra (e fechar ao sair: registra o tempo lido, grava a posição)
   useEffect(() => {
@@ -103,8 +128,14 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
             },
             menu: (p) => {
               selecaoAtual.current = p.selecao;
-              if (p.marcacaoId) leitor.selecionar(p.marcacaoId);
               setBalao(null);
+              // fora de uma seleção ou marcação, o botão direito abre o menu rápido (dá pra mudar no próprio menu)
+              if (!p.selecao && !p.marcacaoId && direitoAbreRapido.current) {
+                setMenu(null);
+                setRapido((r) => !r);
+                return;
+              }
+              if (p.marcacaoId) leitor.selecionar(p.marcacaoId);
               setMenu(p);
             },
             toque: () => {
@@ -121,8 +152,10 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
         })
         .then(
           (s) => {
-            if (vivo) sessao.current = s;
-            else s.desmontar();
+            if (vivo) {
+              sessao.current = s;
+              setNav({ paginas: s.paginas, pular: !!s.irParaFracao, sumario: !!s.sumario });
+            } else s.desmontar();
             if (leitura.marcacaoId) leitor.selecionar(leitura.marcacaoId);
           },
           (e: unknown) =>
@@ -160,6 +193,13 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
     acordar();
     const tecla = (e: KeyboardEvent) => {
       leitor.mexeu();
+      if (e.key === 'F2' || (e.ctrlKey && e.key.toLowerCase() === 'g')) {
+        e.preventDefault();
+        setMenu(null);
+        setBalao(null);
+        setRapido(true);
+        return;
+      }
       if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) {
         e.preventDefault();
         const s = selecaoAtual.current;
@@ -256,13 +296,84 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
         : JSON.stringify(m.ancora) === JSON.stringify(ancoraDaPosicao(formato, posicaoAtual.current))),
   );
 
+  /** os itens do menu rápido: ◀▶ ajusta ali mesmo (como no KOFstation), Enter abre o que é tela */
+  function itensRapidos(): ItemRapido[] {
+    const c = cfg!;
+    const ciclar = <T,>(lista: readonly T[], i: number, d: number) => lista[(i + d + lista.length) % lista.length]!;
+    const s = sessao.current;
+    const passo = nav.paginas ? 10 / nav.paginas : 0.05;
+    const iTema = Math.max(
+      0,
+      TEMAS_PAGINA.findIndex((t) => t.id === c.pagina.tema),
+    );
+    const iCor = Math.max(
+      0,
+      TEMAS.findIndex(([v]) => v === c.tema),
+    );
+    const iFonte = Math.max(
+      0,
+      FONTES.findIndex(([v]) => v === c.fonte),
+    );
+    const l: (ItemRapido | false)[] = [
+      { s: '☾', t: 'Continuar lendo', f: () => setRapido(false) },
+      nav.pular && {
+        s: '⇅',
+        t: nav.paginas ? 'Pular 10 páginas' : 'Pular 5%',
+        v: () => rotuloDaPosicao(fracao, nav.paginas),
+        aj: (d) => s?.irParaFracao?.(fracao + d * passo),
+      },
+      {
+        s: '✦',
+        t: paginaMarcada ? 'Tirar o marcador daqui' : 'Marcar esta página',
+        f: () => (setRapido(false), marcarPagina()),
+      },
+      { s: '✎', t: `Notas deste livro (${marcacoes.length})`, f: () => (setRapido(false), setPainel('notas')) },
+      formato !== 'texto' && {
+        s: '◐',
+        t: 'Tema da página',
+        v: () => TEMAS_PAGINA[iTema]?.nome ?? c.pagina.tema,
+        aj: (d) => {
+          const novo = ciclar(TEMAS_PAGINA, iTema, d);
+          mudar({ pagina: { ...c.pagina, tema: novo.id, papel: undefined, tinta: undefined } });
+        },
+      },
+      {
+        s: '☀',
+        t: 'Cor da interface',
+        v: () => TEMAS[iCor]![1],
+        aj: (d) => mudar({ tema: ciclar(TEMAS, iCor, d)[0] }),
+      },
+      formato !== 'pdf' && {
+        s: 'Aa',
+        t: 'Fonte',
+        v: () => FONTES[iFonte]![1],
+        aj: (d) => mudar({ fonte: ciclar(FONTES, iFonte, d)[0] }),
+      },
+      formato !== 'pdf' && {
+        s: '±',
+        t: 'Tamanho do texto',
+        v: () => String(c.tamanho),
+        aj: (d) => mudar({ tamanho: Math.min(32, Math.max(14, c.tamanho + d)) }),
+      },
+      {
+        s: '◩',
+        t: 'Botão direito abre',
+        v: () => ((c.botaoDireito ?? 'rapido') === 'rapido' ? 'Menu rápido' : 'Menu de marcação'),
+        aj: () => mudar({ botaoDireito: (c.botaoDireito ?? 'rapido') === 'rapido' ? 'marcacao' : 'rapido' }),
+      },
+      { s: '⚙', t: 'Aparência completa…', f: () => (setRapido(false), setPainel('aparencia')) },
+      { s: '←', t: 'Voltar à biblioteca', f: () => fecharLeitura() },
+    ];
+    return l.filter((x): x is ItemRapido => !!x);
+  }
+
   return (
     <div
       className="leitor"
       role="dialog"
       aria-label={obra ? `Lendo ${obra.titulo}` : 'Abrindo'}
       data-tema={cfg.tema}
-      data-veu={veu && !painel && !balao && !menu}
+      data-veu={veu && !painel && !balao && !menu && !rapido}
       style={
         {
           '--origem-x': `${leitura.origem.x}px`,
@@ -275,8 +386,9 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
       // o menu do navegador nunca aparece aqui; PDF e EPUB pedem o nosso pelo motor, o texto corrido pela casca
       onContextMenu={(e) => {
         e.preventDefault();
-        if (formato === 'texto' && palco.current?.contains(e.target as Node))
-          abrirMenu({ x: e.clientX, y: e.clientY, selecao: selecaoAtual.current, marcacaoId: null });
+        if (formato !== 'texto' || !palco.current?.contains(e.target as Node)) return;
+        if (!selecaoAtual.current && direitoAbreRapido.current) setRapido((r) => !r);
+        else abrirMenu({ x: e.clientX, y: e.clientY, selecao: selecaoAtual.current, marcacaoId: null });
       }}
     >
       <header className="leitor-barra">
@@ -299,6 +411,16 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
           onClick={() => setPainel(painel === 'notas' ? null : 'notas')}
         >
           <Icone nome="marcador" tamanho={16} /> {marcacoes.length}
+        </button>
+        <button
+          className="f-botao"
+          data-tamanho="p"
+          aria-label="Menu rápido"
+          title="Menu rápido: ir para, sumário, temas (F2)"
+          aria-pressed={rapido}
+          onClick={() => setRapido(true)}
+        >
+          ☰ Menu
         </button>
         <button
           className="f-botao"
@@ -504,9 +626,36 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
           focarNota={balao.focar}
         />
       )}
-      <div className="leitor-progresso" aria-hidden="true">
-        <span style={{ width: `${fracao * 100}%` }} />
-      </div>
+      {nav.pular ? (
+        <Regua
+          fracao={fracao}
+          paginas={nav.paginas}
+          aoVivo={formato !== 'epub'}
+          aoIr={(f) => sessao.current?.irParaFracao?.(f)}
+        />
+      ) : (
+        <div className="leitor-progresso" aria-hidden="true">
+          <span style={{ width: `${fracao * 100}%` }} />
+        </div>
+      )}
+
+      {rapido && (
+        <MenuRapido
+          titulo={obra ? `${obra.titulo} · ${rotuloDaPosicao(fracao, nav.paginas)}` : 'Abrindo…'}
+          itens={itensRapidos()}
+          paginas={nav.paginas}
+          aoIrPara={(v) => {
+            const s = sessao.current;
+            if (!s) return;
+            if (nav.paginas) s.irPara({ posicao: `${Math.min(nav.paginas, Math.max(1, Math.round(v)))}:0` });
+            else s.irParaFracao?.(v / 100);
+          }}
+          sumario={nav.sumario ? () => sessao.current?.sumario?.() ?? Promise.resolve([]) : undefined}
+          aoEscolherCapitulo={(c) => sessao.current?.irPara({ posicao: c.alvo })}
+          paginaAtual={formato === 'pdf' ? Number(posicaoAtual.current.split(':')[0]) || undefined : undefined}
+          aoFechar={() => setRapido(false)}
+        />
+      )}
     </div>
   );
 }

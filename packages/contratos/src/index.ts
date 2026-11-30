@@ -319,6 +319,8 @@ export interface ConfigLeitura {
   pagina: PaginaLeitura;
   /** temas da página que a pessoa salvou */
   temasMeus: TemaMeu[];
+  /** o que o botão direito abre fora de uma seleção/marcação: o menu rápido (padrão) ou o menu de marcação */
+  botaoDireito?: 'rapido' | 'marcacao' | undefined;
 }
 
 /**

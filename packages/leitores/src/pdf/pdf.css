@@ -1,9 +1,31 @@
 .fl-pdf {
   position: absolute;
   inset: 0;
-  overflow: auto;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
   outline: none;
   background: var(--fl-pdf-fundo, #4a4a4f);
+}
+.fl-pdf[data-largo='true'] {
+  overflow-x: auto;
+}
+/* a barra de rolagem de verdade: larga o bastante pra agarrar e arrastar o livro inteiro */
+.fl-pdf::-webkit-scrollbar {
+  width: 14px;
+  height: 14px;
+}
+.fl-pdf::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.12);
+}
+.fl-pdf::-webkit-scrollbar-thumb {
+  min-height: 48px;
+  border: 3px solid transparent;
+  border-radius: 8px;
+  background: rgba(217, 181, 106, 0.75) padding-box;
+}
+.fl-pdf::-webkit-scrollbar-thumb:hover {
+  background: rgba(217, 181, 106, 1) padding-box;
 }
 .fl-pdf-lista {
   position: relative;

@@ -108,9 +108,12 @@ todo comando do contrato tem tratador (faltou um = não compila).
 ```
 MotorDeLeitura: nome · aceita(fonte) · montar(elemento, { fonte, alvo, aparencia, marcacoes, cores, eventos })
 SessaoLeitura:  aplicarAparencia · mostrarMarcacoes · irPara · limparSelecao · desmontar
+                (opcionais, pra navegar) irParaFracao(0..1) · sumario() → ItemSumario[] · paginas (PDF)
 EventosMotor:   posicao(p, fração) · selecao(trecho+âncora+caixa) · marcacaoClicada · toque · erro
 ```
-A casca do leitor (`recursos/leitor`) é única: barra, véu, temas, painel de marcações e o **balão de marcação**. O
+A casca do leitor (`recursos/leitor`) é única: barra, véu, temas, painel de marcações, o **balão de marcação**, a
+**régua** (progresso arrastável) e o **menu rápido** (botão direito fora de seleção, F2: ir para, sumário, temas).
+Enquanto ela está aberta, a página de trás não rola (senão a barra do documento cobre a do livro no WebKitGTK). O
 motor só desenha o conteúdo e avisa o que aconteceu. Sem React: cada motor é testável com jsdom.
 
 ## 5. Depuração

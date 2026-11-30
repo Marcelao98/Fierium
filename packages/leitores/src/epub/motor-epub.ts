@@ -400,6 +400,32 @@ export const motorEpub: MotorDeLeitura = {
         const alvoCfi = 'posicao' in a ? a.posicao : cfiInicioDe(a.marcacaoId);
         if (alvoCfi) void rendition.display(alvoCfi);
       },
+      irParaFracao(f) {
+        const x = Math.min(1, Math.max(0, f));
+        if (locaisProntas) {
+          const cfi: string | undefined = book.locations.cfiFromPercentage(x);
+          if (cfi) {
+            void rendition.display(cfi);
+            return;
+          }
+        }
+        // sem os pontos ainda: pula pro capítulo proporcional
+        const n: number = book.spine?.length ?? 0;
+        const item = n ? book.spine.get(Math.min(n - 1, Math.floor(x * n))) : null;
+        if (item?.href) void rendition.display(item.href);
+      },
+      async sumario() {
+        await book.loaded?.navigation;
+        const saida: { titulo: string; alvo: string; nivel: number }[] = [];
+        const andar = (itens: any[], nivel: number) => {
+          for (const it of itens ?? []) {
+            if (it?.href) saida.push({ titulo: String(it.label ?? '').trim() || it.href, alvo: it.href, nivel });
+            if (it?.subitems?.length && nivel < 3) andar(it.subitems, nivel + 1);
+          }
+        };
+        andar(book.navigation?.toc ?? [], 0);
+        return saida;
+      },
       limparSelecao() {
         comSelecao = false;
         for (const c of rendition.getContents?.() ?? []) c.window?.getSelection()?.removeAllRanges();

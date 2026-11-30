@@ -13,6 +13,58 @@ Uma entrada por sessão de trabalho, **a mais nova em cima**. Modelo:
 **Onde parou:** estado exato e o próximo passo (e se está esperando o Marcelo).
 ```
 
+## 2026-11-17 · Leitor · barra de rolagem dupla, PDF lento, navegação rápida e menu rápido
+
+**Pedido:** (1) a barra de rolagem do PDF não funcionava: havia uma barra a mais, "que não serve pra nada", na frente
+da barra do PDF; (2) lentidão nos PDFs; (3) um jeito de navegar rápido em PDF e EPUB; (4) um menu rápido como o do
+KOFstation, mas pra livros, bonito e com a cara do Fierium, abrindo com o botão direito (com opção de trocar).
+**Causas:** (1) a barra a mais era a do documento inteiro: a Biblioteca continua montada atrás do leitor e tem mais
+altura que a janela (1846 px × 800 px no teste), então o `<html>` rolava. No WebKitGTK as barras são sobrepostas e a
+do documento é desenhada por cima de tudo, exatamente em cima da barra do PDF; rolar nela mexia na biblioteca
+escondida. Além disso a escala da página era medida antes da barra vertical do PDF existir, o que deixava ~15 px a
+mais e uma barra horizontal inútil. (2) No motor de PDF, cada evento do IntersectionObserver chamava `desenhar` de
+novo nas páginas que ainda estavam sendo desenhadas, e `desenhar` cancelava e recomeçava a tarefa: durante a rolagem
+as páginas quase nunca terminavam. E o pdf.js, com o transporte Range próprio, baixava o arquivo inteiro no fundo em
+pedaços de 64 KB (uma ida ao `fierium://` por pedaço), disputando com as páginas da tela.
+**Feito:**
+- Rolagem: o leitor trava a rolagem do `<html>`/`<body>` enquanto está aberto (`Tela.tsx`, restaura ao fechar).
+  `.fl-pdf` com `scrollbar-gutter: stable`, `overflow-x: hidden` (só vira `auto` com `data-largo`, quando o zoom deixa
+  a página mais larga que a tela) e remedida da largura depois da primeira disposição. Barra vertical do PDF larga
+  (14 px) e dourada, fácil de agarrar.
+- Velocidade (`motor-pdf.ts`): `desenhandoEm` (não recomeça um desenho em andamento na mesma escala);
+  `getDocument({ rangeChunkSize: 1 MiB, disableAutoFetch: true })`; canvas com `alpha: false`.
+- Navegação: `SessaoLeitura` ganhou opcionais `irParaFracao(f)`, `sumario()` → `ItemSumario[]` e `paginas`. PDF:
+  sumário pelo outline (`getOutline` + `getDestination`/`getPageIndex`), pular por fração. EPUB: sumário pelo
+  `navigation.toc` (href), pular por `locations.cfiFromPercentage` (ou pelo capítulo proporcional enquanto os pontos
+  não estão prontos). Texto: só pular. A barra de progresso virou a **régua** (`Regua.tsx`): arrastável, mostra
+  "Página N de M" (PDF) ou %; PDF e texto pulam ao vivo, EPUB ao soltar. A faixa da régua deixa o clique passar (só o
+  controle pega o mouse), pra o botão direito na margem de baixo continuar chegando no livro.
+- Menu rápido (`MenuRapido.tsx`), no modelo do `MenuRapido` do KOFstation: abre com o **botão direito** fora de uma
+  seleção ou marcação (clicar de novo fecha), F2, Ctrl+G ou o botão "☰ Menu" da barra. Itens: Ir para a página (EPUB:
+  ponto em %), Sumário (segunda vista, com o capítulo atual destacado no PDF), Continuar lendo, Pular 10 páginas/5%,
+  Marcar esta página, Notas deste livro, Tema da página ◀▶ (os temas do Pintor), Cor da interface ◀▶, Fonte e Tamanho
+  do texto (EPUB/texto), **Botão direito abre ◀▶** (Menu rápido / Menu de marcação), Aparência completa, Voltar à
+  biblioteca. Teclado: ↑↓ escolhe, ◀▶ ajusta, Enter confirma, Esc fecha só o menu (escuta em captura, então o EPUB
+  não vira página com as setas). Visual: cartão de vidro no tema do leitor, selo com a centelha, título em Cormorant,
+  rótulo em Cinzel, ouro `#d9b56a`, estrelinhas nas cores do selo.
+- Com seleção ou em cima de uma marcação, o botão direito continua abrindo o menu de marcação (D32).
+- Contrato: `ConfigLeitura.botaoDireito?: 'rapido' | 'marcacao'` (opcional; sem valor = `'rapido'`).
+- Testes: e2e novo `navegar.spec.ts` (sem barra horizontal, `<html>` sem rolar, F2, Ir para a página, régua, ◀▶ do
+  tema, Esc fecha só o menu); `marcacoes-menu.spec.ts` ajustado (botão direito na página abre o menu rápido; trocar
+  pra "Menu de marcação" volta o menu antigo).
+**Decidido:** D32.
+**Medido / conferido:** `pnpm check` (36 nos leitores, 46 na interface), `pnpm e2e --trace off` 22/22. Diagnóstico da
+barra dupla por um e2e temporário que lista os elementos que rolam (apagado depois). Executável de release gerado
+(`pnpm build` + `cargo build --release -p fierium-app --features tauri/custom-protocol`), instalado com
+`ferramentas/instalar-linux.sh` e aberto pro Marcelo. Repositório conferido com o GitHub: nada novo no remoto; só
+`agente/m1.5-i7` tem 2 commits fora daqui, e é o cartão I.7 esperando revisão (não juntado).
+**Deu errado / aprendido:** a primeira correção atacou a barra horizontal, mas o Marcelo falava de duas barras
+verticais: perguntar "qual barra" ou medir os elementos que rolam antes de corrigir. O `cargo` não está no PATH das
+sessões (`~/.cargo/bin`); o `instalar-linux.sh` instala o executável que achar, então com o build falhando ele
+reinstalou o antigo sem avisar. Usar `export PATH="$HOME/.cargo/bin:$PATH"` e só instalar se o build passar.
+**Onde parou:** sem commit (branch `local/descobrir`). Esperando o Marcelo testar no app: barra de rolagem, velocidade
+num PDF grande, régua, sumário de um PDF e de um EPUB reais e o menu rápido.
+
 ## 2026-11-16 · Descobrir de ponta a ponta · catálogo do Gutenberg de verdade
 
 **Pedido:** o Descobrir funcionando no app instalado: catálogo baixa sozinho com andamento, coleções cheias, cinza na
