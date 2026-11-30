@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { servicosDeTeste } from '../../testes/apoio';
-import { criarInternet } from './internet';
+import { criarInternet } from './internet-estado';
 
 describe('internet e catálogos (estado)', () => {
   it('liga e desliga a rede e lista as fontes', async () => {

@@ -2,7 +2,7 @@
 // Biblioteca mantém onde estava). Só a resposta da última busca vale (digitar rápido não embaralha a lista).
 import type { FiltroObras, ItemCatalogo, Obra } from '@fierium/contratos';
 import { createStore } from 'zustand/vanilla';
-import { aindaNaoTem, criarBaixador, criarVigia } from '../../compartilhado/catalogo';
+import { aindaNaoTem, criarBaixador, criarVigia } from '../../compartilhado/catalogo-estado';
 import type { Servicos } from '../../nucleo/servicos';
 
 export interface EstadoBiblioteca {

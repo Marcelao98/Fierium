@@ -4,7 +4,7 @@ import { inspetor } from '../../nucleo/navegacao';
 import { InternetECatalogos } from './Internet';
 import { PastasDeLivros } from './PastasDeLivros';
 import type { Pastas } from './estado';
-import type { Internet } from './internet';
+import type { Internet } from './internet-estado';
 import './ajustes.css';
 
 export function TelaAjustes({ pastas, internet }: { pastas: Pastas; internet: Internet }) {

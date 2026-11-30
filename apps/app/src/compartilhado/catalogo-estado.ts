@@ -1,5 +1,5 @@
 // O catálogo público dentro da biblioteca (D30): o baixador (um por funcionalidade, cada um com o seu estado) e
-// pequenas funções de apoio. Sem React aqui; as peças visuais estão em Catalogo.tsx.
+// pequenas funções de apoio. Sem React aqui; as peças visuais estão em Catalogo.tsx (o nome difere de catalogo-estado.ts: o Windows não distingue maiúscula).
 import type { EstadoCatalogo, ItemCatalogo, Obra } from '@fierium/contratos';
 import { createStore, type StoreApi } from 'zustand/vanilla';
 import type { Servicos } from '../nucleo/servicos';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formaDoSelo, hash } from './selo';
+import { formaDoSelo, hash } from './selo-desenho';
 
 describe('selo', () => {
   it('o mesmo título dá sempre o mesmo desenho, títulos diferentes dão desenhos diferentes', () => {

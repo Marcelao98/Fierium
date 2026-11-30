@@ -1,4 +1,4 @@
-import { formaDoSelo } from './selo';
+import { formaDoSelo } from './selo-desenho';
 
 /** A capa gerada (selo) de uma obra: um campo de cor da obra com órbitas e astros, título em serifa. */
 export function Selo({

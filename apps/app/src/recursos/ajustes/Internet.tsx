@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { haQuanto } from '../../compartilhado/Obras';
 import { useFatia } from '../../nucleo/contexto';
-import type { Internet } from './internet';
+import type { Internet } from './internet-estado';
 
 export function InternetECatalogos({ internet }: { internet: Internet }) {
   const { permitida, fontes, atualizando, erro } = useFatia(internet.store, (s) => s);

@@ -5,7 +5,7 @@ import { useFatia } from '../nucleo/contexto';
 import { Icone, Selo } from '@fierium/ui';
 import { abrirLeitura, ir } from '../nucleo/navegacao';
 import './catalogo.css';
-import { autorDoItem, fraseDoCatalogo, licencaDoItem, type FaseBaixa, type Vigia } from './catalogo';
+import { autorDoItem, fraseDoCatalogo, licencaDoItem, type FaseBaixa, type Vigia } from './catalogo-estado';
 
 const matizDe = (id: string) => [...id].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7);
 

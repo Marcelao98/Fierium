@@ -4,7 +4,7 @@ import type { Cliente } from '@fierium/cliente';
 import { criarConfig } from './nucleo/config';
 import { criarServicos, type OpcoesServicos } from './nucleo/servicos';
 import { criarPastas } from './recursos/ajustes/estado';
-import { criarInternet } from './recursos/ajustes/internet';
+import { criarInternet } from './recursos/ajustes/internet-estado';
 import { criarAutor } from './recursos/autor/estado';
 import { criarDescobrir } from './recursos/descobrir/estado';
 import { criarBiblioteca } from './recursos/biblioteca/estado';

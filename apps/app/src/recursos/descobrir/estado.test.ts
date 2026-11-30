@@ -1,7 +1,7 @@
 import type { Cliente } from '@fierium/cliente';
 import type { EstadoCatalogo } from '@fierium/contratos';
 import { describe, expect, it, vi } from 'vitest';
-import { fraseDoCatalogo } from '../../compartilhado/catalogo';
+import { fraseDoCatalogo } from '../../compartilhado/catalogo-estado';
 import { servicosDeTeste } from '../../testes/apoio';
 import { clienteComBaixa } from '../../testes/catalogo';
 import { criarDescobrir } from './estado';

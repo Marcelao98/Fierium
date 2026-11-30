@@ -21,6 +21,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Formato, lint (camadas e fronteiras), tipos e testes
         run: pnpm check
+      - name: Build da interface (no Windows pega nome de arquivo que só difere em maiúscula)
+        run: pnpm build
       - name: Testes de fluxo (Playwright, só no Linux)
         if: runner.os == 'Linux'
         run: |

@@ -2,7 +2,7 @@
 // O que a pessoa já tem aparece colorido (item com obraId); o resto, em cinza, com "Baixar".
 import type { ItemCatalogo, Obra } from '@fierium/contratos';
 import { createStore } from 'zustand/vanilla';
-import { criarBaixador, criarVigia } from '../../compartilhado/catalogo';
+import { criarBaixador, criarVigia } from '../../compartilhado/catalogo-estado';
 import type { Servicos } from '../../nucleo/servicos';
 
 export interface ColecaoPronta {

@@ -3,7 +3,7 @@ import type { ItemCatalogo } from '@fierium/contratos';
 import { Icone } from '@fierium/ui';
 import { useEffect, useState } from 'react';
 import { AvisoDoCatalogo, CapaItem, CartaoCinza, lerBaixado } from '../../compartilhado/Catalogo';
-import { autorDoItem, licencaDoItem } from '../../compartilhado/catalogo';
+import { autorDoItem, licencaDoItem } from '../../compartilhado/catalogo-estado';
 import { CartaoObra, Prateleira } from '../../compartilhado/Obras';
 import { useFatia } from '../../nucleo/contexto';
 import { ir } from '../../nucleo/navegacao';

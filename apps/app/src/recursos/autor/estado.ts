@@ -1,7 +1,7 @@
 // Página do autor (D30): as obras dele que a pessoa tem (coloridas) e as dos catálogos abertos (cinza), juntas e
 // em ordem de ano.
 import { createStore } from 'zustand/vanilla';
-import { criarBaixador, ordenarPorAno, simples, type Peca } from '../../compartilhado/catalogo';
+import { criarBaixador, ordenarPorAno, simples, type Peca } from '../../compartilhado/catalogo-estado';
 import type { Servicos } from '../../nucleo/servicos';
 
 export function criarAutor(s: Servicos) {
