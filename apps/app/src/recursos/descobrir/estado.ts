@@ -68,8 +68,26 @@ export const COLECOES: { id: string; titulo: string; buscas: Busca[] }[] = [
   { id: 'harvard', titulo: 'Clássicos de Harvard', buscas: [{ assunto: 'Harvard Classics' }] },
 ];
 
+/** Os idiomas que dá pra escolher na busca (o código é o do catálogo: "pt", "en"…). */
+export const IDIOMAS: { codigo: string; nome: string }[] = [
+  { codigo: '', nome: 'Todos os idiomas' },
+  { codigo: 'pt', nome: 'Português' },
+  { codigo: 'en', nome: 'Inglês' },
+  { codigo: 'es', nome: 'Espanhol' },
+  { codigo: 'fr', nome: 'Francês' },
+  { codigo: 'de', nome: 'Alemão' },
+  { codigo: 'it', nome: 'Italiano' },
+  { codigo: 'la', nome: 'Latim' },
+  { codigo: 'nl', nome: 'Holandês' },
+  { codigo: 'fi', nome: 'Finlandês' },
+  { codigo: 'zh', nome: 'Chinês' },
+  { codigo: 'ja', nome: 'Japonês' },
+];
+
 export interface EstadoDescobrir {
   texto: string;
+  /** "" = todos */
+  idioma: string;
   resultados: ItemCatalogo[] | null;
   total: number;
   colecoes: ColecaoPronta[];
@@ -84,6 +102,7 @@ export interface EstadoDescobrir {
 export function criarDescobrir(s: Servicos) {
   const store = createStore<EstadoDescobrir>(() => ({
     texto: '',
+    idioma: '',
     resultados: null,
     total: 0,
     colecoes: [],
@@ -123,20 +142,25 @@ export function criarDescobrir(s: Servicos) {
       );
       // linha sem nenhum livro não aparece
       store.setState({ colecoes: colecoes.filter((c) => c.itens.length > 0) });
-      const t = store.getState().texto;
-      if (t) await buscar(t);
+      const { texto: t, idioma } = store.getState();
+      if (t || idioma) await buscar(t);
     } finally {
       store.setState({ carregando: false });
     }
   }
-  async function buscar(texto: string) {
-    store.setState({ texto });
+  /** Busca por texto e/ou idioma; sem os dois, volta pras linhas prontas. */
+  async function buscar(texto: string, idioma = store.getState().idioma) {
+    store.setState({ texto, idioma });
     const meu = ++pedido;
-    if (!texto.trim()) {
+    if (!texto.trim() && !idioma) {
       store.setState({ resultados: null, total: 0 });
       return;
     }
-    const r = await s.chamar('catalogo.buscar', { texto: texto.trim(), limite: 60 });
+    const r = await s.chamar('catalogo.buscar', {
+      ...(texto.trim() ? { texto: texto.trim() } : {}),
+      ...(idioma ? { idioma } : {}),
+      limite: 60,
+    });
     if (meu === pedido) store.setState({ resultados: r.itens, total: r.total });
   }
   async function abrirItem(id: string) {

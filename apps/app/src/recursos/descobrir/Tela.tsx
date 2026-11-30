@@ -7,7 +7,7 @@ import { autorDoItem, licencaDoItem } from '../../compartilhado/catalogo';
 import { CartaoObra, Prateleira } from '../../compartilhado/Obras';
 import { useFatia } from '../../nucleo/contexto';
 import { ir } from '../../nucleo/navegacao';
-import type { Descobrir } from './estado';
+import { IDIOMAS, type Descobrir } from './estado';
 
 function Item({ item, d }: { item: ItemCatalogo; d: Descobrir }) {
   const obras = useFatia(d.store, (s) => s.obras);
@@ -20,7 +20,7 @@ function Item({ item, d }: { item: ItemCatalogo; d: Descobrir }) {
 }
 
 export function TelaDescobrir({ descobrir: d }: { descobrir: Descobrir }) {
-  const { texto, resultados, total, colecoes, carregando } = useFatia(d.store, (s) => s);
+  const { texto, idioma, resultados, total, colecoes, carregando } = useFatia(d.store, (s) => s);
   const fase = useFatia(d.vigia.store, (s) => s.estado?.fase);
   const [campo, setCampo] = useState(texto);
   useEffect(() => {
@@ -47,6 +47,19 @@ export function TelaDescobrir({ descobrir: d }: { descobrir: Descobrir }) {
           value={campo}
           onChange={(e) => setCampo(e.target.value)}
         />
+        <select
+          className="f-campo"
+          aria-label="Idioma"
+          value={idioma}
+          onChange={(e) => void d.buscar(campo, e.target.value).catch(() => undefined)}
+          style={{ maxWidth: 200 }}
+        >
+          {IDIOMAS.map((i) => (
+            <option key={i.codigo} value={i.codigo}>
+              {i.nome}
+            </option>
+          ))}
+        </select>
       </div>
       <AvisoDoCatalogo vigia={d.vigia} />
       {fase && fase !== 'pronto' ? null : resultados ? (
@@ -63,7 +76,7 @@ export function TelaDescobrir({ descobrir: d }: { descobrir: Descobrir }) {
           ) : (
             <div className="vazio">
               <h2>Nada no catálogo com isso</h2>
-              <p>Tente outras palavras.</p>
+              <p>{idioma ? 'Tente outras palavras ou outro idioma.' : 'Tente outras palavras.'}</p>
             </div>
           )}
         </section>

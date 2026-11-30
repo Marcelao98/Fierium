@@ -29,6 +29,19 @@ describe('descobrir (estado)', () => {
     await d.buscar('');
     expect(d.store.getState().resultados).toBeNull();
   });
+  it('filtra por idioma, com e sem texto; "Todos" volta pras linhas', async () => {
+    const { s } = servicosDeTeste();
+    const d = criarDescobrir(s);
+    await d.carregar();
+    await d.buscar('', 'pt');
+    const pt = d.store.getState().resultados!;
+    expect(pt.length).toBeGreaterThan(0);
+    expect(pt.every((i) => i.idioma === 'pt')).toBe(true);
+    await d.buscar('a', 'en');
+    expect(d.store.getState().resultados!.every((i) => i.idioma === 'en')).toBe(true);
+    await d.buscar('', '');
+    expect(d.store.getState().resultados).toBeNull();
+  });
   it('baixar: sem rede, o item guarda a mensagem em português', async () => {
     const { s } = servicosDeTeste();
     const d = criarDescobrir(s);
