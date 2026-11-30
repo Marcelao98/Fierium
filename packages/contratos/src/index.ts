@@ -102,7 +102,12 @@ export type Ancora =
   /** PDF (M4/M6): retângulos normalizados 0..1 na página */
   | { tipo: 'pdf'; pagina: number; retangulos: [number, number, number, number][] };
 
-export type TipoMarcacao = 'destaque' | 'nota' | 'marcador';
+/** `selo`: o ✓ ✗ ? de um exercício (D33). Num selo, `cor` guarda o estado (um `EstadoSelo`), não uma cor. */
+export type TipoMarcacao = 'destaque' | 'nota' | 'marcador' | 'selo';
+
+/** O estado de um selo: acertei, errei, pra revisar. */
+export type EstadoSelo = 'certo' | 'errado' | 'revisar';
+export const ESTADOS_SELO: readonly EstadoSelo[] = ['certo', 'errado', 'revisar'];
 
 export interface Marcacao {
   id: Id;

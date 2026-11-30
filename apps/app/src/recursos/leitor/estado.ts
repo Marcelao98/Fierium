@@ -73,7 +73,12 @@ export function criarLeitor(s: Servicos, visivel: () => boolean = () => !documen
     store.setState({ obra: null, fonte: null, marcacoes: [], selecionada: null });
   }
 
-  async function marcar(ancora: Ancora, trecho: string, cor: string, tipo: 'destaque' | 'marcador' = 'destaque') {
+  async function marcar(
+    ancora: Ancora,
+    trecho: string,
+    cor: string,
+    tipo: 'destaque' | 'marcador' | 'selo' = 'destaque',
+  ) {
     const { obra } = store.getState();
     if (!obra) return null;
     const m = await s.chamar('marcacao.criar', {
@@ -86,7 +91,8 @@ export function criarLeitor(s: Servicos, visivel: () => boolean = () => !documen
       etiquetas: [],
       ligacoes: [],
     });
-    store.setState((e) => ({ marcacoes: [m, ...e.marcacoes], selecionada: m.id }));
+    // o selo não fica "selecionado": não abre balão nem realça
+    store.setState((e) => ({ marcacoes: [m, ...e.marcacoes], selecionada: tipo === 'selo' ? e.selecionada : m.id }));
     s.eventos.emitir('marcacoes-mudaram', { obraId: obra.id });
     return m;
   }

@@ -62,3 +62,40 @@ mark.fl-marca[data-nota='true']::after {
     padding: 80px 18px 40vh;
   }
 }
+/* selo de exercício (✓ ✗ ?) na frente do parágrafo */
+.fl-texto p[data-selo]::before {
+  content: attr(data-glifo);
+  display: inline-block;
+  width: 1.35em;
+  height: 1.35em;
+  margin-right: 0.4em;
+  border-radius: 50%;
+  text-align: center;
+  font:
+    700 0.85em/1.35em system-ui,
+    sans-serif;
+  color: #fff;
+  background: #2e9e5b;
+  vertical-align: 0.1em;
+}
+.fl-texto p[data-selo='errado']::before {
+  background: #d0443e;
+}
+.fl-texto p[data-selo='revisar']::before {
+  background: #d8a224;
+}
+/* busca (Ctrl+F) */
+.fl-texto {
+  position: relative;
+}
+.fl-achados {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.fl-achado {
+  position: absolute;
+  border-radius: 2px;
+  background: rgba(255, 140, 0, 0.4);
+  outline: 2px solid #ff8c00;
+}

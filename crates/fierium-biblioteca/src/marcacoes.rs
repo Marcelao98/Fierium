@@ -105,7 +105,7 @@ impl Biblioteca {
         let obra_id = texto(a, "obraId")?;
         let edicao_id = texto(a, "edicaoId")?;
         let tipo = texto(a, "tipo")?;
-        if !["destaque", "nota", "marcador"].contains(&tipo) {
+        if !["destaque", "nota", "marcador", "selo"].contains(&tipo) {
             return Err(ErroFierium::argumento("tipo", format!("tipo desconhecido: {tipo}")));
         }
         if !a["ancora"].is_object() || a["ancora"]["tipo"].as_str().is_none() {
@@ -116,6 +116,9 @@ impl Biblioteca {
             return Err(ErroFierium::argumento("trecho", "marcação sem trecho"));
         }
         let cor = texto(a, "cor")?;
+        if tipo == "selo" {
+            conferir_selo(cor)?;
+        }
         let nota = a["nota"].as_str().filter(|n| !n.trim().is_empty());
         let etiquetas = lista_de_textos(a, "etiquetas")?;
         let ligacoes = lista_de_textos(a, "ligacoes")?;
@@ -159,11 +162,14 @@ impl Biblioteca {
 
     pub fn marcacao_atualizar(&self, a: &Value) -> Result<Value, ErroFierium> {
         let id = texto(a, "id")?;
-        self.marcacao_ou_erro(id)?;
+        let atual = self.marcacao_ou_erro(id)?;
         if let Some(c) = a.get("cor").filter(|c| !c.is_null()) {
             let c = c
                 .as_str()
                 .ok_or_else(|| ErroFierium::argumento("cor", "tem que ser texto"))?;
+            if atual["tipo"] == "selo" {
+                conferir_selo(c)?;
+            }
             self.bd
                 .execute("UPDATE marcacoes SET cor = ?2 WHERE id = ?1", params![id, c])
                 .map_err(bd)?;
@@ -268,6 +274,9 @@ impl Biblioteca {
             if achadas == 5 {
                 break;
             }
+            if m["tipo"] == "selo" {
+                continue;
+            }
             let alvo = format!(
                 "{} {}",
                 m["trecho"].as_str().unwrap_or(""),
@@ -295,6 +304,7 @@ impl Biblioteca {
         let mut velhas: Vec<Value> = self
             .todas_marcacoes()?
             .into_iter()
+            .filter(|m| m["tipo"] != "selo")
             .filter(|m| m["criadaEm"].as_i64().is_some_and(|c| agora_ms - c > 30 * DIA_MS))
             .collect();
         velhas.sort_by(|a, b| a["id"].as_str().cmp(&b["id"].as_str()));
@@ -307,6 +317,18 @@ impl Biblioteca {
             return Ok(Value::Null);
         };
         Ok(json!({ "marcacao": m, "obra": obra }))
+    }
+}
+
+/// Num selo (✓ ✗ ? de exercício), `cor` guarda o estado (D33).
+fn conferir_selo(estado: &str) -> Result<(), ErroFierium> {
+    if ["certo", "errado", "revisar"].contains(&estado) {
+        Ok(())
+    } else {
+        Err(ErroFierium::argumento(
+            "cor",
+            format!("estado de selo desconhecido: {estado} (use certo, errado ou revisar)"),
+        ))
     }
 }
 
@@ -436,6 +458,32 @@ mod testes {
             "ancora": { "tipo": "pdf", "pagina": 1, "retangulos": [] }, "etiquetas": [], "ligacoes": [],
         }));
         assert_eq!(sem_edicao.unwrap_err().codigo(), "NAO_ENCONTRADO");
+    }
+
+    #[test]
+    fn selo_guarda_o_estado_e_fica_fora_da_busca() {
+        let (_d, _l, b, obra, ed) = montar();
+        let selo = |cor: &str| {
+            b.marcacao_criar(&json!({
+                "obraId": obra, "edicaoId": ed, "tipo": "selo", "trecho": "Página 3", "cor": cor,
+                "ancora": { "tipo": "pdf", "pagina": 3, "retangulos": [[0.1, 0.2, 0.0, 0.0]] },
+                "etiquetas": [], "ligacoes": [],
+            }))
+        };
+        let s = selo("certo").unwrap();
+        assert_eq!(s["tipo"], "selo");
+        assert_eq!(selo("verde").unwrap_err().codigo(), "ARGUMENTO_INVALIDO");
+        let errado = b
+            .marcacao_atualizar(&json!({ "id": s["id"], "cor": "errado" }))
+            .unwrap();
+        assert_eq!(errado["cor"], "errado");
+        assert_eq!(
+            b.marcacao_atualizar(&json!({ "id": s["id"], "cor": "azul" }))
+                .unwrap_err()
+                .codigo(),
+            "ARGUMENTO_INVALIDO"
+        );
+        assert_eq!(b.busca_tudo("pagina 3").unwrap(), json!([]));
     }
 
     #[test]

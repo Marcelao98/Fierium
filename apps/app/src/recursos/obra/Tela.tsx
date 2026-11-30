@@ -1,5 +1,6 @@
 // A página de uma obra: a obra (não o arquivo). Mostra as edições e os arquivos de cada uma, o progresso, as marcações
 // e as obras da mesma constelação (mesmo autor, mesma área, mesmos assuntos).
+import { contarSelos } from '@fierium/leitores';
 import { Anel, Icone } from '@fierium/ui';
 import type { Obra } from '@fierium/contratos';
 import { useEffect, useState } from 'react';
@@ -25,6 +26,9 @@ const tamanho = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math
 
 export function TelaObra({ estado, id }: { estado: PaginaObraEstado; id: string }) {
   const { obra, marcacoes: marcacoesDaObra, colecoes, parecidas } = useFatia(estado.store, (s) => s);
+  // os selos de exercício (✓ ✗ ?) viram um placar; a lista é só das marcações e notas
+  const notas = marcacoesDaObra.filter((m) => m.tipo !== 'selo');
+  const selos = contarSelos(marcacoesDaObra);
   const cores = useCores();
   const [juntando, setJuntando] = useState(false);
   const [corrigindo, setCorrigindo] = useState(false);
@@ -207,11 +211,25 @@ export function TelaObra({ estado, id }: { estado: PaginaObraEstado; id: string 
             </section>
           )}
 
+          {selos.total > 0 && (
+            <section className="secao" aria-label="Exercícios">
+              <h2>Exercícios</h2>
+              <p className="obra-exercicios">
+                <b data-estado="certo">✓ {selos.certo} certos</b>
+                <b data-estado="errado">✗ {selos.errado} errados</b>
+                <b data-estado="revisar">? {selos.revisar} pra revisar</b>
+                {selos.certo + selos.errado > 0 && (
+                  <span>{Math.round((selos.certo / (selos.certo + selos.errado)) * 100)}% de acerto</span>
+                )}
+              </p>
+            </section>
+          )}
+
           <section className="secao">
             <h2>Marcações e notas</h2>
-            {marcacoesDaObra.length ? (
+            {notas.length ? (
               <div className="marcacoes">
-                {marcacoesDaObra.map((m) => (
+                {notas.map((m) => (
                   <CartaoMarcacao
                     key={m.id}
                     marcacao={m}

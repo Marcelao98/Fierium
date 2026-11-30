@@ -80,6 +80,36 @@ describe('motor de texto', () => {
     expect(deslocamento(p, depois, 2)).toBe(11);
   });
 
+  it('clique num parágrafo vira âncora de selo, e o selo aparece na frente dele', async () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    const ev = eventos();
+    const s = await motorTexto.montar(el, { fonte, aparencia, marcacoes: [], cores: [], eventos: ev });
+    el.querySelectorAll('p')[1]!.click();
+    expect(ev.toque).toHaveBeenCalledWith(
+      expect.objectContaining({
+        ancora: { tipo: 'texto', capitulo: 0, paragrafo: 1, inicio: 0, fim: 0 },
+        trecho: 'Segundo parágrafo.',
+      }),
+    );
+    const selo = { ...marca('s', 0, 0, 1), tipo: 'selo' as const, cor: 'errado' };
+    s.mostrarMarcacoes([selo], []);
+    const p = el.querySelector<HTMLElement>('p[data-par="1"]')!;
+    expect(p.dataset.selo).toBe('errado');
+    expect(p.dataset.glifo).toBe('✗');
+    expect(p.querySelector('mark')).toBeNull(); // selo não é realce
+  });
+
+  it('Ctrl+F: acha sem acento, com o capítulo e o trecho em volta', async () => {
+    const el = document.createElement('div');
+    document.body.append(el);
+    const s = await motorTexto.montar(el, { fonte, aparencia, marcacoes: [], cores: [], eventos: eventos() });
+    const achados = await s.buscar!('PARAGRAFO');
+    expect(achados).toEqual([{ chave: '0:1:8:17', onde: 'I', antes: 'Segundo ', termo: 'parágrafo', depois: '.' }]);
+    s.mostrarAchado!(achados[0]!, 'paragrafo');
+    expect(el.querySelector('.fl-achados')).not.toBeNull();
+  });
+
   it('formato sem motor dá erro com código', () => {
     expect(() =>
       escolherMotor([motorTexto], { tipo: 'arquivo', edicaoId: 'e', formato: 'cbr', url: '', tamanho: 0 }),

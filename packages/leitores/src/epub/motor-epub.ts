@@ -7,11 +7,14 @@ import {
   caixaDe,
   ErroLeitor,
   type Caixa,
+  type ItemSumario,
   type MotorDeLeitura,
   type OpcoesMotor,
   type Selecao,
   type SessaoLeitura,
 } from '../motor';
+import { acharEm, dobrarTexto, recorte, termoDeBusca, textoDoDom, type Achado } from '../busca';
+import { GLIFO_SELO } from '../selos';
 import { estiloDoCorpo, regrasGerais } from './aparencia';
 import { fontFacesDe } from './fontes';
 
@@ -40,6 +43,15 @@ export function juntarCfi(cfiInicio: string, cfiFim: string): string | null {
 }
 
 const TEMPO_LIMITE_MS = 30_000;
+
+/** Onde um selo de exercício gruda no EPUB: o bloco de texto mais próximo do clique. */
+const BLOCOS = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, dd, dt, td, th, figure, pre, div';
+
+/** O selo (✓ ✗ ?) antes do parágrafo, desenhado dentro do capítulo (o iframe não vê o CSS da casca). */
+const CSS_SELOS = `[data-fl-selo]::before{content:attr(data-fl-glifo);display:inline-block;width:1.35em;height:1.35em;line-height:1.35em;margin-right:.4em;border-radius:50%;text-align:center;font:700 .85em/1.35em system-ui,sans-serif;text-indent:0;color:#fff;background:#2e9e5b;vertical-align:.1em}
+[data-fl-selo=errado]::before{background:#d0443e}
+[data-fl-selo=revisar]::before{background:#d8a224}
+html[data-fl-modo-selo] body{cursor:copy}`;
 
 /** Tira do capítulo tudo o que executaria código do livro: <script>, atributos on* e endereços javascript:. */
 export function tirarScripts(capitulo: Document): void {
@@ -124,8 +136,11 @@ export const motorEpub: MotorDeLeitura = {
     let selecionada: string | null = null;
     let comSelecao = false;
     // marcador de página (tipo 'marcador') só lembra o lugar: não tem trecho pra realçar
+    // selo de exercício também não: ele marca o parágrafo inteiro com o ✓ na frente (desenharSelos)
     const cfiDe = (m: Marcacao) =>
-      m.ancora.tipo === 'epub' && m.tipo !== 'marcador' ? juntarCfi(m.ancora.cfiInicio, m.ancora.cfiFim) : null;
+      m.ancora.tipo === 'epub' && m.tipo !== 'marcador' && m.tipo !== 'selo'
+        ? juntarCfi(m.ancora.cfiInicio, m.ancora.cfiFim)
+        : null;
     let ap: ConfigLeitura = { ...op.aparencia };
     const fontFaces = fontFacesDe(doc);
     const aplicar = () => {
@@ -146,7 +161,13 @@ export const motorEpub: MotorDeLeitura = {
         const n = book.spine?.length ?? 1;
         f = n > 1 ? ultimoIndice / (n - 1) : 0;
       }
-      op.eventos.posicao(ultimoCfi, Math.round(Math.min(1, Math.max(0, f)) * 1000) / 1000);
+      // com os pontos prontos, cada ponto (1600 caracteres) conta como uma página: não existe página no EPUB
+      const total: number = locaisProntas ? (book.locations.length?.() ?? 0) : 0;
+      const pagina =
+        total > 0
+          ? { atual: Math.min(total, (book.locations.locationFromCfi(ultimoCfi) ?? 0) + 1), total, aproximada: true }
+          : undefined;
+      op.eventos.posicao(ultimoCfi, Math.round(Math.min(1, Math.max(0, f)) * 1000) / 1000, pagina);
     };
     rendition.on('relocated', (loc: any) => {
       ultimoCfi = loc.start.cfi;
@@ -158,6 +179,7 @@ export const motorEpub: MotorDeLeitura = {
     anterior.addEventListener('click', () => navegar(-1));
     proximo.addEventListener('click', () => navegar(1));
     const tecla = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return; // Alt+← é o "voltar" da casca, não capítulo anterior
       if (e.key === 'ArrowRight' || e.key === 'PageDown') navegar(1);
       else if (e.key === 'ArrowLeft' || e.key === 'PageUp') navegar(-1);
       else return;
@@ -204,11 +226,10 @@ export const motorEpub: MotorDeLeitura = {
 
     rendition.hooks.content.register((contents: any) => {
       const d: Document = contents.document;
-      if (fontFaces) {
-        const st = d.createElement('style');
-        st.textContent = fontFaces;
-        d.head.append(st);
-      }
+      const st = d.createElement('style');
+      st.textContent = `${fontFaces ?? ''}\n${CSS_SELOS}`;
+      d.head.append(st);
+      queueMicrotask(() => desenharSelos());
       d.addEventListener('keydown', tecla);
       d.addEventListener('selectionchange', () => {
         // a seleção sumiu (clicou fora): avisa pra fechar o balão
@@ -265,18 +286,46 @@ export const motorEpub: MotorDeLeitura = {
             selecao: sel,
             marcacaoId: null,
           });
-        } else if (e.ctrlKey && e.shiftKey && ['n', 'c'].includes(e.key.toLowerCase())) {
+        } else if (
+          (e.ctrlKey && e.shiftKey && ['n', 'c'].includes(e.key.toLowerCase())) ||
+          (e.ctrlKey && !e.shiftKey && ['f', 'g'].includes(e.key.toLowerCase())) ||
+          (e.altKey && e.key === 'ArrowLeft') ||
+          (!e.ctrlKey && !e.altKey && !e.metaKey && ['F2', 'F3', 'v', 'V'].includes(e.key))
+        ) {
           e.preventDefault();
-          doc.dispatchEvent(new KeyboardEvent('keydown', { key: e.key, ctrlKey: true, shiftKey: true, bubbles: true }));
+          doc.dispatchEvent(
+            new KeyboardEvent('keydown', {
+              key: e.key,
+              ctrlKey: e.ctrlKey,
+              shiftKey: e.shiftKey,
+              altKey: e.altKey,
+              bubbles: true,
+            }),
+          );
         }
       });
       d.addEventListener('click', (e) => {
         if (d.getSelection()?.toString()) return;
         if ((e.target as Element | null)?.closest?.('a[href]')) return;
         const quadro = (d.defaultView as Window | null)?.frameElement?.getBoundingClientRect();
-        const marca = marcaEm(contents, e.clientX + (quadro?.left ?? 0), e.clientY + (quadro?.top ?? 0));
-        if (marca) op.eventos.marcacaoClicada(marca.id, marca.caixa);
-        else op.eventos.toque();
+        const x = e.clientX + (quadro?.left ?? 0);
+        const y = e.clientY + (quadro?.top ?? 0);
+        const marca = marcaEm(contents, x, y);
+        if (marca) {
+          op.eventos.marcacaoClicada(marca.id, marca.caixa);
+          return;
+        }
+        // o parágrafo clicado como âncora de selo (a casca só usa no modo exercícios)
+        const bloco = (e.target as Element | null)?.closest?.(BLOCOS);
+        let ancora: { tipo: 'epub'; cfiInicio: string; cfiFim: string } | null = null;
+        try {
+          const cfi = bloco && bloco !== d.body ? String(contents.cfiFromNode(bloco)) : '';
+          if (cfi) ancora = { tipo: 'epub', cfiInicio: cfi, cfiFim: cfi };
+        } catch {
+          // nó que o epub.js não sabe endereçar: clique sem âncora (vira só toque)
+        }
+        const trecho = (bloco?.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 90);
+        op.eventos.toque({ x, y, ancora, trecho: trecho || 'Exercício' });
       });
     });
 
@@ -337,6 +386,47 @@ export const motorEpub: MotorDeLeitura = {
         }
       }
     };
+    // selos: um atributo no parágrafo (o ✓ é desenhado pelo CSS de dentro do capítulo); refeito a cada capítulo
+    const desenharSelos = () => {
+      for (const c of (rendition.getContents?.() ?? []) as any[]) {
+        const d: Document | undefined = c.document;
+        if (!d) continue;
+        for (const el of [...d.querySelectorAll('[data-fl-selo]')]) {
+          el.removeAttribute('data-fl-selo');
+          el.removeAttribute('data-fl-glifo');
+        }
+        for (const m of marcacoes) {
+          if (m.tipo !== 'selo' || m.ancora.tipo !== 'epub') continue;
+          try {
+            const rg: Range | null = c.range(m.ancora.cfiInicio);
+            const no = rg?.startContainer;
+            const el = (no?.nodeType === 1 ? (no as Element) : no?.parentElement)?.closest(BLOCOS);
+            if (!el) continue;
+            el.setAttribute('data-fl-selo', m.cor);
+            el.setAttribute('data-fl-glifo', GLIFO_SELO[m.cor as keyof typeof GLIFO_SELO] ?? '✓');
+          } catch {
+            // o selo é de outro capítulo (não está neste documento)
+          }
+        }
+      }
+    };
+
+    // busca (Ctrl+F): cada capítulo é carregado à parte (sem desenhar), procurado e descarregado
+    const tituloDaSecao = (item: any, i: number): string => {
+      const href = String(item?.href ?? '');
+      let achou = '';
+      const andar = (itens: any[]) => {
+        for (const it of itens ?? []) {
+          const alvo = String(it?.href ?? '').split('#')[0]!;
+          if (!achou && alvo && (href.endsWith(alvo) || alvo.endsWith(href))) achou = String(it.label ?? '').trim();
+          if (it?.subitems?.length) andar(it.subitems);
+        }
+      };
+      andar(book.navigation?.toc ?? []);
+      return achou || `Seção ${i + 1}`;
+    };
+    let realceAchado: string | null = null;
+
     const desfazer = () => {
       try {
         rendition.destroy();
@@ -386,6 +476,56 @@ export const motorEpub: MotorDeLeitura = {
       });
 
     return {
+      async buscar(digitado, progresso, sinal) {
+        const termo = termoDeBusca(digitado);
+        const achados: Achado[] = [];
+        if (!termo) return achados;
+        const itens: any[] = book.spine?.spineItems ?? [];
+        for (let i = 0; i < itens.length; i++) {
+          if (!vivo || sinal?.aborted) break;
+          const item = itens[i];
+          try {
+            await item.load(book.load.bind(book));
+            const corpo: Node | undefined = item.document?.body ?? item.document?.documentElement;
+            if (corpo) {
+              const t = textoDoDom(corpo);
+              const onde = tituloDaSecao(item, i);
+              for (const [a, b] of acharEm(dobrarTexto(t.original), termo))
+                achados.push({ chave: String(item.cfiFromRange(t.faixa(a, b))), onde, ...recorte(t.original, a, b) });
+            }
+          } catch {
+            // capítulo que não abre (arquivo torto): a busca segue nos outros
+          } finally {
+            item.unload?.();
+          }
+          progresso?.([...achados], (i + 1) / itens.length);
+        }
+        return achados;
+      },
+      mostrarAchado(a) {
+        if (realceAchado) {
+          try {
+            rendition.annotations.remove(realceAchado, 'highlight');
+          } catch {
+            // o capítulo do realce já foi desmontado
+          }
+          realceAchado = null;
+        }
+        if (!a) return;
+        realceAchado = a.chave;
+        void Promise.resolve(rendition.display(a.chave)).then(() => {
+          if (realceAchado !== a.chave) return;
+          try {
+            rendition.annotations.highlight(a.chave, {}, undefined, 'fl-achado', {
+              fill: '#ff8c00',
+              'fill-opacity': '0.45',
+              'mix-blend-mode': 'normal',
+            });
+          } catch {
+            // CFI que o epub.js não acha mais: vai até lá sem acender
+          }
+        });
+      },
       aplicarAparencia(a) {
         ap = { ...a };
         aplicar();
@@ -395,6 +535,7 @@ export const motorEpub: MotorDeLeitura = {
         cores = novasCores;
         selecionada = sel ?? null;
         desenharRealces();
+        desenharSelos();
       },
       irPara(a) {
         const alvoCfi = 'posicao' in a ? a.posicao : cfiInicioDe(a.marcacaoId);
@@ -416,10 +557,16 @@ export const motorEpub: MotorDeLeitura = {
       },
       async sumario() {
         await book.loaded?.navigation;
-        const saida: { titulo: string; alvo: string; nivel: number }[] = [];
+        const saida: ItemSumario[] = [];
         const andar = (itens: any[], nivel: number) => {
           for (const it of itens ?? []) {
-            if (it?.href) saida.push({ titulo: String(it.label ?? '').trim() || it.href, alvo: it.href, nivel });
+            if (it?.href)
+              saida.push({
+                titulo: String(it.label ?? '').trim() || it.href,
+                alvo: it.href,
+                nivel,
+                secao: book.spine.get(it.href)?.index,
+              });
             if (it?.subitems?.length && nivel < 3) andar(it.subitems, nivel + 1);
           }
         };

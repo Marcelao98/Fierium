@@ -175,3 +175,24 @@
 .secao > .f-botao {
   margin-top: var(--espaco-2);
 }
+.obra-exercicios {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 18px;
+  margin: 0;
+  font-size: 16px;
+}
+.obra-exercicios [data-estado='certo'] {
+  color: #3fb871;
+}
+.obra-exercicios [data-estado='errado'] {
+  color: #e0625c;
+}
+.obra-exercicios [data-estado='revisar'] {
+  color: #e2b13a;
+}
+.obra-exercicios span {
+  color: var(--texto-3);
+  font-size: 14px;
+}

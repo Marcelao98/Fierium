@@ -101,3 +101,43 @@
   cursor: default;
   user-select: none;
 }
+/* selos de exercício (✓ ✗ ?): um círculo centrado no ponto, do mesmo tamanho em qualquer zoom */
+.fl-pdf-selo {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: -12px 0 0 -12px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font:
+    700 15px/1 system-ui,
+    sans-serif;
+  color: #fff;
+  background: #2e9e5b;
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.85),
+    0 2px 6px rgba(0, 0, 0, 0.35);
+}
+.fl-pdf-selo[data-estado='errado'] {
+  background: #d0443e;
+}
+.fl-pdf-selo[data-estado='revisar'] {
+  background: #d8a224;
+}
+/* busca (Ctrl+F): por cima do texto, sem pegar o clique */
+.fl-pdf-achados {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.fl-pdf-achado {
+  position: absolute;
+  border-radius: 2px;
+  background: rgba(255, 212, 0, 0.35);
+}
+.fl-pdf-achado[data-atual='true'] {
+  background: rgba(255, 140, 0, 0.55);
+  outline: 2px solid #ff8c00;
+}

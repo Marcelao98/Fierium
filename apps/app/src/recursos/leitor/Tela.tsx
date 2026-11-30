@@ -4,17 +4,26 @@
 // eventos. Trocar de formato = trocar de motor; a casca não muda.
 import type { Ancora, ConfigLeitura, Marcacao, PaginaLeitura, TemaLeitura } from '@fierium/contratos';
 import {
+  contarSelos,
   escolherMotor,
+  GLIFO_SELO,
   MOTORES,
+  proximoEstado,
+  selosPorCapitulo,
   TEMAS_PAGINA,
+  type Achado,
   type Caixa,
+  type ItemSumario,
+  type PaginaAtual,
   type PedidoMenu,
+  type PontoToque,
   type SessaoLeitura,
   type Selecao,
 } from '@fierium/leitores';
 import { Icone } from '@fierium/ui';
 import type { CSSProperties } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { BuscaLivro } from './BuscaLivro';
 import { citacao, formatoLembrado } from '../../compartilhado/citacao';
 import { useCores } from '../../compartilhado/Marcacoes';
 import { useConfig, useConfigApp, useFatia, useServicos } from '../../nucleo/contexto';
@@ -56,10 +65,25 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
   const [menu, setMenu] = useState<PedidoMenu | null>(null);
   const [rapido, setRapido] = useState(false);
   /** o que o motor montado oferece pra navegar (chega depois de montar) */
-  const [nav, setNav] = useState<{ paginas?: number | undefined; pular: boolean; sumario: boolean }>({
+  const [nav, setNav] = useState<{ paginas?: number | undefined; pular: boolean; sumario: boolean; buscar: boolean }>({
     pular: false,
     sumario: false,
+    buscar: false,
   });
+  /** Ctrl+F aberto (com o texto que já vem escrito) */
+  const [busca, setBusca] = useState<{ inicial?: string | undefined } | null>(null);
+  /** modo exercícios: clicar põe ✓ e troca ✓ → ✗ → ? → tira */
+  const [modoSelo, setModoSelo] = useState(false);
+  const modoSeloRef = useRef(false);
+  modoSeloRef.current = modoSelo;
+  /** a página em que se está (PDF: de verdade; EPUB: aproximada) */
+  const [pagina, setPagina] = useState<PaginaAtual | null>(null);
+  /** de onde se pulou (busca, sumário, régua, ir para): o "voltar" leva de volta */
+  const [voltas, setVoltas] = useState<{ posicao: string; rotulo: string }[]>([]);
+  const voltasRef = useRef(voltas);
+  voltasRef.current = voltas;
+  const ultimaVolta = useRef(0);
+  const [capitulos, setCapitulos] = useState<ItemSumario[]>([]);
   const selecaoAtual = useRef<Selecao | null>(null);
   const [previa, setPrevia] = useState<PaginaLeitura | null>(null);
   const palco = useRef<HTMLDivElement>(null);
@@ -111,9 +135,10 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
           marcacoes: leitor.store.getState().marcacoes,
           cores,
           eventos: {
-            posicao: (p, f) => {
+            posicao: (p, f, pg) => {
               posicaoAtual.current = p;
               leitor.posicaoMudou(p, f);
+              setPagina(pg ?? null);
             },
             selecao: (s) => {
               selecaoAtual.current = s;
@@ -122,6 +147,13 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
               setBalao(s ? { caixa: s.caixa, nova: s, marcacaoId: null } : null);
             },
             marcacaoClicada: (id, caixa) => {
+              const m = leitor.store.getState().marcacoes.find((x) => x.id === id);
+              if (m?.tipo === 'selo') {
+                // fora do modo exercícios o selo não atrapalha a leitura: o clique vale como toque
+                if (modoSeloRef.current) ciclarSelo(m);
+                else setVeu((v) => !v);
+                return;
+              }
               leitor.selecionar(id);
               setMenu(null);
               setBalao({ caixa, nova: null, marcacaoId: id });
@@ -138,7 +170,11 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
               if (p.marcacaoId) leitor.selecionar(p.marcacaoId);
               setMenu(p);
             },
-            toque: () => {
+            toque: (ponto) => {
+              if (modoSeloRef.current) {
+                if (ponto?.ancora) carimbar(ponto);
+                return;
+              }
               setBalao(null);
               setMenu(null);
               leitor.selecionar(null);
@@ -154,7 +190,7 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
           (s) => {
             if (vivo) {
               sessao.current = s;
-              setNav({ paginas: s.paginas, pular: !!s.irParaFracao, sumario: !!s.sumario });
+              setNav({ paginas: s.paginas, pular: !!s.irParaFracao, sumario: !!s.sumario, buscar: !!s.buscar });
             } else s.desmontar();
             if (leitura.marcacaoId) leitor.selecionar(leitura.marcacaoId);
           },
@@ -193,6 +229,22 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
     acordar();
     const tecla = (e: KeyboardEvent) => {
       leitor.mexeu();
+      const digitando = (e.target as Element | null)?.closest?.('input, textarea, [contenteditable="true"]');
+      if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        abrirBusca();
+        return;
+      }
+      if (e.altKey && e.key === 'ArrowLeft') {
+        e.preventDefault();
+        voltar();
+        return;
+      }
+      if (!digitando && !e.ctrlKey && !e.altKey && !e.metaKey && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        setModoSelo((m) => !m);
+        return;
+      }
       if (e.key === 'F2' || (e.ctrlKey && e.key.toLowerCase() === 'g')) {
         e.preventDefault();
         setMenu(null);
@@ -224,6 +276,7 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
       }
       if (e.key !== 'Escape') return;
       if (menu) setMenu(null);
+      else if (modoSeloRef.current) setModoSelo(false);
       else if (balao) setBalao(null);
       else if (painel) setPainel(null);
       else fecharLeitura();
@@ -263,6 +316,65 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
     return leitor.marcar(s.ancora, s.trecho, cor).catch(() => null);
   };
 
+  // --- selos de exercício (✓ ✗ ?) ---
+  function ciclarSelo(m: Marcacao) {
+    const prox = proximoEstado(m.cor);
+    void (prox ? leitor.mudarMarcacao(m.id, { cor: prox }) : leitor.apagarMarcacao(m.id)).catch(() => undefined);
+  }
+  /** clique no modo exercícios: põe um ✓ ali (ou, no mesmo parágrafo de um selo, troca o estado dele) */
+  function carimbar(p: PontoToque) {
+    const chave = JSON.stringify(p.ancora);
+    const igual = leitor.store
+      .getState()
+      .marcacoes.find((m) => m.tipo === 'selo' && JSON.stringify(m.ancora) === chave);
+    if (igual) ciclarSelo(igual);
+    else void leitor.marcar(p.ancora!, p.trecho || 'Exercício', 'certo', 'selo').catch(() => undefined);
+  }
+
+  // --- voltar: guarda onde se estava antes de pular (saltos seguidos em menos de 2 s contam como um só) ---
+  function lembrar() {
+    const p = posicaoAtual.current;
+    const agora = Date.now();
+    const seguido = agora - ultimaVolta.current < 2000;
+    ultimaVolta.current = agora;
+    if (!p || seguido) return;
+    // a fonte vem do store (o atalho de teclado guarda a função de uma renderização antiga)
+    const f = leitor.store.getState().fonte;
+    const pg = f?.tipo === 'arquivo' && f.formato === 'pdf' ? Number(p.split(':')[0]) : 0;
+    const rotulo = pg ? `p. ${pg}` : `${Math.round(leitor.store.getState().fracao * 100)}%`;
+    setVoltas((v) => (v.at(-1)?.posicao === p ? v : [...v.slice(-19), { posicao: p, rotulo }]));
+  }
+  function voltar() {
+    const v = voltasRef.current;
+    const u = v.at(-1);
+    if (!u) return;
+    ultimaVolta.current = 0;
+    sessao.current?.irPara({ posicao: u.posicao });
+    setVoltas(v.slice(0, -1));
+  }
+
+  // --- busca (Ctrl+F) ---
+  function abrirBusca(inicial?: string) {
+    if (!sessao.current?.buscar) return;
+    setMenu(null);
+    setBalao(null);
+    setRapido(false);
+    lembrar();
+    setBusca({ inicial: inicial ?? (selecaoAtual.current?.trecho.slice(0, 80) || undefined) });
+  }
+  const buscarNoLivro = useCallback(
+    (t: string, progresso: (a: Achado[], f: number) => void, sinal: AbortSignal) =>
+      sessao.current?.buscar?.(t, progresso, sinal) ?? Promise.resolve([]),
+    [],
+  );
+  const mostrarAchado = useCallback((a: Achado | null, t: string) => sessao.current?.mostrarAchado?.(a, t), []);
+
+  // o sumário (pra contar os selos por capítulo), carregado quando o painel de notas abre
+  useEffect(() => {
+    if (painel !== 'notas' || !nav.sumario || capitulos.length) return;
+    sessao.current?.sumario?.().then(setCapitulos, () => undefined);
+  }, [painel, nav.sumario, capitulos.length]);
+
   /** Marcador de página: lembra o lugar (sem trecho). Clicar de novo no mesmo lugar tira. */
   const marcarPagina = (pagina?: number) => {
     const fmt = fonte?.tipo === 'arquivo' ? fonte.formato : 'texto';
@@ -278,6 +390,13 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
     void leitor.marcar(ancora, rotulo, cores[0]?.id ?? '', 'marcador').catch(() => undefined);
   };
 
+  const notas = useMemo(() => marcacoes.filter((m) => m.tipo !== 'selo'), [marcacoes]);
+  const conta = useMemo(() => contarSelos(marcacoes), [marcacoes]);
+  const porCapitulo = useMemo(
+    () => (conta.total && capitulos.length ? selosPorCapitulo(marcacoes, capitulos) : []),
+    [marcacoes, capitulos, conta.total],
+  );
+
   if (!cfg) return null;
   const mudar = (m: Partial<ConfigLeitura>) => void config.mudar((c) => ({ ...c, leitura: { ...c.leitura, ...m } }));
   const edicao = obra?.edicoes.find((e) => e.id === leitura.edicaoId);
@@ -286,7 +405,13 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
     : null;
 
   const marcadaNoMenu = menu?.marcacaoId ? (marcacoes.find((m) => m.id === menu.marcacaoId) ?? null) : null;
-  const casoDoMenu: CasoMenu = menu?.selecao ? 'selecao' : marcadaNoMenu ? 'marcacao' : 'pagina';
+  const casoDoMenu: CasoMenu = menu?.selecao
+    ? 'selecao'
+    : marcadaNoMenu?.tipo === 'selo'
+      ? 'selo'
+      : marcadaNoMenu
+        ? 'marcacao'
+        : 'pagina';
   const paginaDoMenu = menu?.pagina ?? (formato === 'pdf' ? Number(posicaoAtual.current.split(':')[0]) : 0);
   const paginaMarcada = marcacoes.some(
     (m) =>
@@ -314,8 +439,17 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
       0,
       FONTES.findIndex(([v]) => v === c.fonte),
     );
+    const ultima = voltas.at(-1);
     const l: (ItemRapido | false)[] = [
       { s: '☾', t: 'Continuar lendo', f: () => setRapido(false) },
+      !!ultima && { s: '↩', t: `Voltar para ${ultima.rotulo}`, f: () => (setRapido(false), voltar()) },
+      nav.buscar && { s: '⌕', t: 'Buscar no livro', f: () => abrirBusca() },
+      {
+        s: '✓',
+        t: modoSelo ? 'Sair do modo exercícios' : 'Modo exercícios',
+        v: () => `✓ ${conta.certo}  ✗ ${conta.errado}  ? ${conta.revisar}`,
+        f: () => (setRapido(false), setModoSelo((m) => !m)),
+      },
       nav.pular && {
         s: '⇅',
         t: nav.paginas ? 'Pular 10 páginas' : 'Pular 5%',
@@ -327,7 +461,7 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
         t: paginaMarcada ? 'Tirar o marcador daqui' : 'Marcar esta página',
         f: () => (setRapido(false), marcarPagina()),
       },
-      { s: '✎', t: `Notas deste livro (${marcacoes.length})`, f: () => (setRapido(false), setPainel('notas')) },
+      { s: '✎', t: `Notas deste livro (${notas.length})`, f: () => (setRapido(false), setPainel('notas')) },
       formato !== 'texto' && {
         s: '◐',
         t: 'Tema da página',
@@ -373,7 +507,8 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
       role="dialog"
       aria-label={obra ? `Lendo ${obra.titulo}` : 'Abrindo'}
       data-tema={cfg.tema}
-      data-veu={veu && !painel && !balao && !menu && !rapido}
+      data-veu={veu && !painel && !balao && !menu && !rapido && !busca}
+      data-modo-selo={modoSelo}
       style={
         {
           '--origem-x': `${leitura.origem.x}px`,
@@ -410,8 +545,40 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
           title="Notas deste livro (Ctrl+Shift+N)"
           onClick={() => setPainel(painel === 'notas' ? null : 'notas')}
         >
-          <Icone nome="marcador" tamanho={16} /> {marcacoes.length}
+          <Icone nome="marcador" tamanho={16} /> {notas.length}
         </button>
+        <button
+          className="f-botao leitor-exercicios"
+          data-tamanho="p"
+          aria-pressed={modoSelo}
+          aria-label="Modo exercícios"
+          title="Modo exercícios (V): clique num exercício pra pôr ✓; clicar de novo troca ✓ → ✗ → ? → tira"
+          onClick={() => setModoSelo((m) => !m)}
+        >
+          {conta.total ? (
+            <>
+              <b data-estado="certo">✓ {conta.certo}</b>
+              <b data-estado="errado">✗ {conta.errado}</b>
+              {conta.revisar > 0 && <b data-estado="revisar">? {conta.revisar}</b>}
+            </>
+          ) : (
+            <>
+              <Icone nome="check" tamanho={16} /> Exercícios
+            </>
+          )}
+        </button>
+        {nav.buscar && (
+          <button
+            className="f-botao"
+            data-tamanho="p"
+            aria-label="Buscar no livro"
+            title="Buscar no livro (Ctrl+F)"
+            aria-pressed={!!busca}
+            onClick={() => (busca ? setBusca(null) : abrirBusca())}
+          >
+            <Icone nome="buscar" tamanho={16} />
+          </button>
+        )}
         <button
           className="f-botao"
           data-tamanho="p"
@@ -504,9 +671,15 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
 
       {painel === 'notas' && (
         <PainelNotas
-          marcacoes={marcacoes}
+          marcacoes={notas}
           cores={cores}
+          exercicios={conta.total ? { conta, porCapitulo } : undefined}
+          aoIrCapitulo={(alvo) => {
+            lembrar();
+            sessao.current?.irPara({ posicao: alvo });
+          }}
           aoIr={(m) => {
+            lembrar();
             sessao.current?.irPara({ marcacaoId: m.id });
             leitor.selecionar(m.id);
           }}
@@ -576,6 +749,19 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
                 setMenu(null);
                 if (marcadaNoMenu) void leitor.apagarMarcacao(marcadaNoMenu.id).catch(() => undefined);
               },
+              mudarSelo: (estado) => {
+                setMenu(null);
+                if (marcadaNoMenu) void leitor.mudarMarcacao(marcadaNoMenu.id, { cor: estado }).catch(() => undefined);
+              },
+              ...(nav.buscar
+                ? {
+                    pesquisar: () => {
+                      const t = menu.selecao?.trecho;
+                      setMenu(null);
+                      abrirBusca(t?.slice(0, 80));
+                    },
+                  }
+                : {}),
               marcarPagina: () => {
                 setMenu(null);
                 marcarPagina(menu.pagina);
@@ -631,11 +817,54 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
           fracao={fracao}
           paginas={nav.paginas}
           aoVivo={formato !== 'epub'}
-          aoIr={(f) => sessao.current?.irParaFracao?.(f)}
+          aoIr={(f) => {
+            lembrar();
+            sessao.current?.irParaFracao?.(f);
+          }}
         />
       ) : (
         <div className="leitor-progresso" aria-hidden="true">
           <span style={{ width: `${fracao * 100}%` }} />
+        </div>
+      )}
+
+      {busca && (
+        <BuscaLivro
+          inicial={busca.inicial}
+          buscar={buscarNoLivro}
+          aoMostrar={mostrarAchado}
+          aoFechar={() => setBusca(null)}
+        />
+      )}
+
+      {modoSelo && (
+        <div className="leitor-aviso-selo" role="status">
+          <b>Modo exercícios</b> clique num exercício pra pôr <i data-estado="certo">{GLIFO_SELO.certo}</i> · clique de
+          novo: <i data-estado="errado">{GLIFO_SELO.errado}</i> errei, <i data-estado="revisar">{GLIFO_SELO.revisar}</i>{' '}
+          revisar, tira · <kbd>V</kbd> ou <kbd>Esc</kbd> sai
+        </div>
+      )}
+
+      {voltas.length > 0 && (
+        <div className="leitor-voltar">
+          <button onClick={voltar} title="Voltar pra onde você estava (Alt+←)">
+            ↩ Voltar para {voltas.at(-1)!.rotulo}
+          </button>
+          <button aria-label="Esquecer o caminho de volta" title="Esquecer" onClick={() => setVoltas([])}>
+            ✕
+          </button>
+        </div>
+      )}
+
+      {pagina && (
+        <div
+          className="leitor-pagina"
+          data-regua={!!nav.paginas}
+          aria-label={`Página ${pagina.atual} de ${pagina.total}`}
+        >
+          {pagina.aproximada && '≈ '}
+          {pagina.rotulo ? `${pagina.rotulo} · ` : ''}
+          {pagina.atual} / {pagina.total}
         </div>
       )}
 
@@ -647,11 +876,15 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
           aoIrPara={(v) => {
             const s = sessao.current;
             if (!s) return;
+            lembrar();
             if (nav.paginas) s.irPara({ posicao: `${Math.min(nav.paginas, Math.max(1, Math.round(v)))}:0` });
             else s.irParaFracao?.(v / 100);
           }}
           sumario={nav.sumario ? () => sessao.current?.sumario?.() ?? Promise.resolve([]) : undefined}
-          aoEscolherCapitulo={(c) => sessao.current?.irPara({ posicao: c.alvo })}
+          aoEscolherCapitulo={(c) => {
+            lembrar();
+            sessao.current?.irPara({ posicao: c.alvo });
+          }}
           paginaAtual={formato === 'pdf' ? Number(posicaoAtual.current.split(':')[0]) || undefined : undefined}
           aoFechar={() => setRapido(false)}
         />

@@ -1,7 +1,9 @@
 // Motor de texto: capítulos e parágrafos (a demonstração do M1; o EPUB do M5 usa o mesmo jeito de marcar).
 // Posição = "capitulo:paragrafo:0". Âncora das marcações = parágrafo + deslocamento em caracteres.
 import type { Ancora, CorMarcacao, Marcacao } from '@fierium/contratos';
+import { acharEm, dobrarTexto, recorte, termoDeBusca, textoDoDom, type Achado } from '../busca';
 import { caixaDe, type MotorDeLeitura, type OpcoesMotor, type SessaoLeitura } from '../motor';
+import { GLIFO_SELO } from '../selos';
 import './texto.css';
 
 type AncoraTexto = Extract<Ancora, { tipo: 'texto' }>;
@@ -85,8 +87,20 @@ export const motorTexto: MotorDeLeitura = {
         const minhas = marcacoes.filter(
           (m) => m.ancora.tipo === 'texto' && m.ancora.capitulo === p.cap && m.ancora.paragrafo === p.par,
         );
+        // selo de exercício: o ✓ na frente do parágrafo (CSS), não um realce
+        const selo = minhas.find((m) => m.tipo === 'selo');
+        if (selo) {
+          p.el.dataset.selo = selo.cor;
+          p.el.dataset.glifo = GLIFO_SELO[selo.cor as keyof typeof GLIFO_SELO] ?? '✓';
+        } else {
+          delete p.el.dataset.selo;
+          delete p.el.dataset.glifo;
+        }
         p.el.replaceChildren(
-          ...pedacos(p.texto, minhas).map((x) => {
+          ...pedacos(
+            p.texto,
+            minhas.filter((m) => m.tipo !== 'selo'),
+          ).map((x) => {
             if (!('marca' in x)) return doc.createTextNode(x.texto);
             const mk = doc.createElement('mark');
             mk.className = 'fl-marca';
@@ -153,13 +167,62 @@ export const motorTexto: MotorDeLeitura = {
       if (mk?.dataset.id) {
         e.stopPropagation();
         op.eventos.marcacaoClicada(mk.dataset.id, caixaDe(mk.getBoundingClientRect()));
-      } else op.eventos.toque();
+        return;
+      }
+      const p = paragrafos.find((x) => x.el === (e.target as Element).closest?.('p[data-par]'));
+      op.eventos.toque({
+        x: e.clientX,
+        y: e.clientY,
+        ancora: p ? { tipo: 'texto', capitulo: p.cap, paragrafo: p.par, inicio: 0, fim: 0 } : null,
+        trecho: p ? p.texto.slice(0, 90) : '',
+      });
+    };
+
+    // busca (Ctrl+F): procura parágrafo por parágrafo; a ocorrência é acesa numa camada por cima do texto
+    const camadaAchados = doc.createElement('div');
+    camadaAchados.className = 'fl-achados';
+    artigo.append(camadaAchados);
+    let achado: { cap: number; par: number; ini: number; fim: number } | null = null;
+    const acender = (rolar: boolean) => {
+      camadaAchados.replaceChildren();
+      const p = achado && paragrafos.find((x) => x.cap === achado!.cap && x.par === achado!.par);
+      if (!achado || !p) return;
+      if (rolar) rolagem.scrollTop = p.el.offsetTop - rolagem.clientHeight / 3;
+      const base = artigo.getBoundingClientRect();
+      const faixa = textoDoDom(p.el).faixa(achado.ini, achado.fim);
+      // o DOM falso dos testes (jsdom) não mede Range
+      for (const r of typeof faixa.getClientRects === 'function' ? faixa.getClientRects() : []) {
+        const el = doc.createElement('i');
+        el.className = 'fl-achado';
+        el.style.cssText = `left:${r.left - base.left}px;top:${r.top - base.top}px;width:${r.width}px;height:${r.height}px`;
+        camadaAchados.append(el);
+      }
     };
     artigo.addEventListener('mouseup', soltou);
     artigo.addEventListener('touchend', tocou);
     artigo.addEventListener('click', clicou);
 
+    const titulos = op.fonte.capitulos.map((c) => c.titulo);
     const sessao: SessaoLeitura = {
+      async buscar(digitado, progresso) {
+        const termo = termoDeBusca(digitado);
+        const achados: Achado[] = [];
+        if (!termo) return achados;
+        for (const p of paragrafos)
+          for (const [a, b] of acharEm(dobrarTexto(p.texto), termo))
+            achados.push({
+              chave: `${p.cap}:${p.par}:${a}:${b}`,
+              onde: titulos[p.cap] ?? `Capítulo ${p.cap + 1}`,
+              ...recorte(p.texto, a, b),
+            });
+        progresso?.([...achados], 1);
+        return achados;
+      },
+      mostrarAchado(a) {
+        const [cap, par, ini, fim] = (a?.chave ?? '').split(':').map(Number);
+        achado = a && fim !== undefined ? { cap: cap!, par: par!, ini: ini!, fim } : null;
+        acender(true);
+      },
       irParaFracao(f) {
         rolagem.scrollTop = Math.min(1, Math.max(0, f)) * (rolagem.scrollHeight - rolagem.clientHeight);
       },
@@ -167,6 +230,7 @@ export const motorTexto: MotorDeLeitura = {
         alvo.style.setProperty('--l-tamanho', `${a.tamanho}px`);
         alvo.style.setProperty('--l-entrelinha', String(a.entrelinha));
         alvo.style.setProperty('--l-largura', `${a.largura}ch`);
+        if (achado) requestAnimationFrame(() => acender(false));
       },
       mostrarMarcacoes(ms: Marcacao[], cs: CorMarcacao[], sel?: string | null) {
         marcacoes = ms;

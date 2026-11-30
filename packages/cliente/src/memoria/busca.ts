@@ -16,7 +16,7 @@ export function comandosBusca(b: Base): Tratadores<'busca.tudo'> {
         r.push({ tipo: 'colecao', id: c.id, titulo: c.nome, detalhe: `Coleção · ${c.obraIds.length} obras` });
       for (const a of [...new Set(obras.map(autorDe))].filter((a) => combina(texto, a)).slice(0, 3))
         r.push({ tipo: 'criador', id: a, titulo: a, detalhe: `${obras.filter((o) => autorDe(o) === a).length} obras` });
-      for (const m of marcacoes.filter((m) => combina(texto, m.trecho, m.nota)).slice(0, 5))
+      for (const m of marcacoes.filter((m) => m.tipo !== 'selo' && combina(texto, m.trecho, m.nota)).slice(0, 5))
         r.push({
           tipo: 'marcacao',
           id: m.id,

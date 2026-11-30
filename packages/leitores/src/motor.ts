@@ -3,6 +3,7 @@
 // do núcleo, nem de onde vêm as marcações: a casca do leitor (no app) cuida da barra, do véu, dos temas e do balão
 // de marcação, que são iguais pra todos os formatos.
 import type { Ancora, ConfigLeitura, CorMarcacao, FonteLeitura, Marcacao } from '@fierium/contratos';
+import type { Achado } from './busca';
 
 export interface Caixa {
   x: number;
@@ -28,16 +29,36 @@ export interface PedidoMenu {
   pagina?: number | undefined;
 }
 
+/** A página em que se está: no PDF, a de verdade (e o número impresso, se for outro); no EPUB, aproximada. */
+export interface PaginaAtual {
+  atual: number;
+  total: number;
+  /** o número impresso no livro ("xii"), quando é diferente do da posição */
+  rotulo?: string | undefined;
+  /** EPUB: páginas calculadas pelo tamanho do texto (não existem no arquivo) */
+  aproximada?: boolean;
+}
+
+/** Um clique no conteúdo: onde foi e esse ponto como âncora de um selo (✓ ✗ ?), quando dá pra ancorar ali. */
+export interface PontoToque {
+  x: number;
+  y: number;
+  /** PDF: o ponto da página; EPUB e texto: o parágrafo */
+  ancora: Ancora | null;
+  /** o que o selo mostra nas listas ("Página 37", o começo do parágrafo) */
+  trecho: string;
+}
+
 export interface EventosMotor {
   /** a posição de leitura mudou (formato do motor) e quanto do total já passou (0..1) */
-  posicao(posicao: string, fracao: number): void;
+  posicao(posicao: string, fracao: number, pagina?: PaginaAtual): void;
   /** a pessoa selecionou um trecho (ou desfez a seleção: null) */
   selecao(s: Selecao | null): void;
   marcacaoClicada(id: string, caixa: Caixa): void;
   /** botão direito / tecla Menu (o motor já impediu o menu do navegador); opcional: motores sem menu não chamam */
   menu?(p: PedidoMenu): void;
-  /** toque/clique no conteúdo sem selecionar nada (a casca alterna o véu) */
-  toque(): void;
+  /** toque/clique no conteúdo sem selecionar nada (a casca alterna o véu, ou põe um selo no modo exercícios) */
+  toque(ponto?: PontoToque): void;
   /** algo deu errado dentro do motor (vai pro log e pro aviso) */
   erro(codigo: string, mensagem: string, detalhe?: string): void;
 }
@@ -60,6 +81,8 @@ export interface ItemSumario {
   nivel: number;
   /** página (PDF), quando se sabe */
   pagina?: number | undefined;
+  /** EPUB: a posição do capítulo no livro (spine), pra contar os selos por capítulo */
+  secao?: number | undefined;
 }
 
 export interface SessaoLeitura {
@@ -72,6 +95,14 @@ export interface SessaoLeitura {
   sumario?(): Promise<ItemSumario[]>;
   /** total de páginas (só PDF), pra mostrar "página N de M" na navegação */
   paginas?: number;
+  /** Ctrl+F: procura no livro inteiro (sem acento); `progresso` recebe tudo o que já achou e quanto do livro já leu */
+  buscar?(
+    termo: string,
+    progresso?: (achados: Achado[], fracao: number) => void,
+    sinal?: AbortSignal,
+  ): Promise<Achado[]>;
+  /** acende uma ocorrência e vai até ela (null apaga) */
+  mostrarAchado?(achado: Achado | null, termo?: string): void;
   /** desfaz a seleção do texto (depois de marcar) */
   limparSelecao(): void;
   desmontar(): void;

@@ -12,7 +12,9 @@ import {
   type RenderTask,
 } from 'pdfjs-dist';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import { acharEm, acharNoDom, dobrarTexto, recorte, termoDeBusca, type Achado } from '../busca';
 import { caixaDe, type Caixa, type MotorDeLeitura, type OpcoesMotor, type Selecao, type SessaoLeitura } from '../motor';
+import { GLIFO_SELO } from '../selos';
 import { criarPintor, rgbParaHex, type Pintor } from '../pintor/pintor';
 import { parametrosDaPagina } from '../pintor/temas';
 import './pdf.css';
@@ -44,7 +46,12 @@ interface Pagina {
   textoCamada: TextLayer | null;
   /** camada das marcações (retângulos coloridos) */
   marcas: HTMLDivElement | null;
+  /** camada da busca (Ctrl+F): as ocorrências acesas nesta página */
+  achados: HTMLDivElement | null;
 }
+
+/** Raio (px) em volta do centro de um selo que conta como clique nele. */
+const RAIO_SELO = 16;
 
 /** O fundo em volta das páginas: o papel um tom mais escuro. */
 export function fundoAoRedor(papel: { r: number; g: number; b: number }, escuro: boolean): string {
@@ -175,6 +182,7 @@ export const motorPdf: MotorDeLeitura = {
         textoPedido: 0,
         textoCamada: null,
         marcas: null,
+        achados: null,
       });
     }
     paginas[0]!.conhecida = true;
@@ -257,6 +265,8 @@ export const motorPdf: MotorDeLeitura = {
       p.textoCamada = null;
       p.texto?.remove();
       p.texto = null;
+      p.achados?.remove();
+      p.achados = null;
       delete p.el.dataset.pronta;
       const pg = cache.get(i + 1);
       if (pg && i !== 0) {
@@ -351,6 +361,7 @@ export const motorPdf: MotorDeLeitura = {
         p.texto = div;
         p.el.append(div);
         p.el.dataset.texto = 'sim';
+        acenderAchados(i);
       } catch (e) {
         if ((e as { name?: string } | null)?.name === 'AbortException') return;
         if (meu === p.textoPedido) op.eventos.erro('PDF_TEXTO', `Não consegui ler o texto da página ${i + 1} do PDF.`);
@@ -365,24 +376,42 @@ export const motorPdf: MotorDeLeitura = {
     const partesDe = (m: Marcacao): Parte[] =>
       m.ancora.tipo === 'pdf' ? dividirPorPagina(m.ancora.pagina, m.ancora.retangulos as Ret[]) : [];
 
+    function camadaDeMarcas(p: Pagina): HTMLDivElement {
+      if (!p.marcas) {
+        p.marcas = doc.createElement('div');
+        p.marcas.className = 'fl-pdf-marcas';
+        p.el.append(p.marcas);
+      }
+      return p.marcas;
+    }
+
     function desenharMarcas() {
       for (const p of paginas) p.marcas?.replaceChildren();
       for (const m of marcacoes) {
+        if (m.tipo === 'selo') {
+          const ponto = partesDe(m)[0];
+          const p = ponto && paginas[ponto.pagina - 1];
+          if (!ponto || !p) continue;
+          const b = doc.createElement('b');
+          b.className = 'fl-pdf-selo';
+          b.dataset.id = m.id;
+          b.dataset.estado = m.cor;
+          b.textContent = GLIFO_SELO[m.cor as keyof typeof GLIFO_SELO] ?? '✓';
+          b.style.cssText = `left:${ponto.ret[0] * 100}%;top:${ponto.ret[1] * 100}%`;
+          camadaDeMarcas(p).append(b);
+          continue;
+        }
         for (const { pagina: pg, ret } of partesDe(m)) {
           const p = paginas[pg - 1];
           if (!p) continue;
-          if (!p.marcas) {
-            p.marcas = doc.createElement('div');
-            p.marcas.className = 'fl-pdf-marcas';
-            p.el.append(p.marcas);
-          }
+          camadaDeMarcas(p);
           const r = doc.createElement('i');
           r.className = 'fl-pdf-marca';
           r.dataset.id = m.id;
           r.dataset.nota = String(!!m.nota);
           r.dataset.selecionada = String(selecionada === m.id);
           r.style.cssText = `left:${ret[0] * 100}%;top:${ret[1] * 100}%;width:${ret[2] * 100}%;height:${ret[3] * 100}%;--cor-marca:${corDe(m.cor)}`;
-          p.marcas.append(r);
+          p.marcas!.append(r);
         }
       }
     }
@@ -395,6 +424,13 @@ export const motorPdf: MotorDeLeitura = {
         for (const { pagina: pg, ret } of partesDe(m)) {
           const b = paginas[pg - 1]?.el.getBoundingClientRect();
           if (!b?.width) continue;
+          if (m.tipo === 'selo') {
+            const x = b.left + ret[0] * b.width;
+            const y = b.top + ret[1] * b.height;
+            if (Math.hypot(cx - x, cy - y) <= RAIO_SELO)
+              return { id: m.id, caixa: caixaDe({ left: x - 12, top: y - 12, width: 24, height: 24 }) };
+            continue;
+          }
           if (dentro(ret, (cx - b.left) / b.width, (cy - b.top) / b.height))
             return {
               id: m.id,
@@ -408,6 +444,27 @@ export const motorPdf: MotorDeLeitura = {
         }
       }
       return null;
+    }
+
+    /** Um ponto da tela como âncora de selo: a página sob ele e onde, em 0..1. */
+    function pontoEm(x: number, y: number) {
+      for (let i = 0; i < n; i++) {
+        const b = paginas[i]!.el.getBoundingClientRect();
+        if (!b.width || y < b.top || y > b.bottom || x < b.left || x > b.right) continue;
+        const fx = Math.round(((x - b.left) / b.width) * 10_000) / 10_000;
+        const fy = Math.round(((y - b.top) / b.height) * 10_000) / 10_000;
+        return {
+          x,
+          y,
+          ancora: {
+            tipo: 'pdf' as const,
+            pagina: i + 1,
+            retangulos: [[fx, fy, 0, 0]] as [number, number, number, number][],
+          },
+          trecho: `Página ${rotuloDa(i + 1)}`,
+        };
+      }
+      return { x, y, ancora: null, trecho: '' };
     }
 
     /** A seleção atual do navegador como âncora: um retângulo por linha, uma marcação só mesmo cruzando páginas. */
@@ -483,11 +540,27 @@ export const motorPdf: MotorDeLeitura = {
 
     // posição → casca (com atraso)
     let temporizadorPosicao: ReturnType<typeof setTimeout> | undefined;
+    // o número impresso de cada página ("xii", "A-3"), quando o PDF traz; só aparece se for diferente do da posição
+    let rotulos: string[] | null = null;
+    const rotuloDa = (pagina: number) => rotulos?.[pagina - 1] || String(pagina);
     const emitirPosicao = () => {
       const p = posicaoAtual();
       const fracao = (p.pagina - 1 + p.fracao) / n;
-      op.eventos.posicao(formatarPosicao(p), Math.min(1, Math.max(0, fracao)));
+      const rotulo = rotulos?.[p.pagina - 1];
+      op.eventos.posicao(formatarPosicao(p), Math.min(1, Math.max(0, fracao)), {
+        atual: p.pagina,
+        total: n,
+        rotulo: rotulo && rotulo !== String(p.pagina) ? rotulo : undefined,
+      });
     };
+    void documento.getPageLabels().then(
+      (r) => {
+        if (desmontada || !r?.some((x, i) => x && x !== String(i + 1))) return;
+        rotulos = r;
+        emitirPosicao();
+      },
+      () => undefined, // numeração impressa estragada no PDF: fica a da posição
+    );
     const avisarPosicao = () => {
       clearTimeout(temporizadorPosicao);
       temporizadorPosicao = setTimeout(emitirPosicao, 400);
@@ -556,7 +629,7 @@ export const motorPdf: MotorDeLeitura = {
         if (!clique) return;
         const marca = marcaEm(e.clientX, e.clientY);
         if (marca) op.eventos.marcacaoClicada(marca.id, marca.caixa);
-        else op.eventos.toque();
+        else op.eventos.toque(pontoEm(e.clientX, e.clientY));
       }, 0);
     };
     // botão direito: no lugar do menu do navegador, a casca desenha o dela (com a seleção, a marcação ou a página)
@@ -646,6 +719,54 @@ export const motorPdf: MotorDeLeitura = {
     atualizarJanela();
     emitirPosicao(); // a casca precisa saber a página já na abertura (marcador de página, menu), sem esperar rolar
 
+    // --- busca (Ctrl+F): o texto de cada página vem do pdf.js (sem desenhar); a ocorrência é acesa na camada de texto ---
+    const textos = new Map<number, string>();
+    async function textoDaPagina(i: number): Promise<string> {
+      const pronto = textos.get(i);
+      if (pronto !== undefined) return pronto;
+      const pg = await documento.getPage(i + 1);
+      const tc = await pg.getTextContent();
+      // o mesmo texto que a camada de texto desenha (um span por item, <br> no fim da linha)
+      let t = '';
+      for (const it of tc.items) if ('str' in it) t += it.str + (it.hasEOL ? ' ' : '');
+      textos.set(i, t);
+      return t;
+    }
+    let achado: { pagina: number; ordem: number; termo: string; rolar: boolean } | null = null;
+
+    /** acende as ocorrências do termo numa página que já tem a camada de texto; a atual mais forte */
+    function acenderAchados(i: number) {
+      const p = paginas[i]!;
+      p.achados?.replaceChildren();
+      if (!achado || !p.texto) return;
+      const b = p.el.getBoundingClientRect();
+      if (!b.width) return;
+      if (!p.achados) {
+        p.achados = doc.createElement('div');
+        p.achados.className = 'fl-pdf-achados';
+        p.el.append(p.achados);
+      }
+      acharNoDom(p.texto, achado.termo).forEach((rg, k) => {
+        const atual = achado!.pagina === i + 1 && achado!.ordem === k;
+        for (const r of rg.getClientRects()) {
+          if (r.width < 1) continue;
+          const el = doc.createElement('i');
+          el.className = 'fl-pdf-achado';
+          el.dataset.atual = String(atual);
+          el.style.cssText = `left:${((r.left - b.left) / b.width) * 100}%;top:${((r.top - b.top) / b.height) * 100}%;width:${(r.width / b.width) * 100}%;height:${(r.height / b.height) * 100}%`;
+          p.achados!.append(el);
+        }
+        if (atual && achado!.rolar) {
+          achado!.rolar = false;
+          const r = rg.getBoundingClientRect();
+          const caixa = rolagem.getBoundingClientRect();
+          // a ocorrência a 1/3 da tela, mas sem subir além do topo da página dela (senão a "página atual" seria a de cima)
+          const y = rolagem.scrollTop + r.top - caixa.top;
+          rolagem.scrollTop = Math.max(topos[i]!, y - rolagem.clientHeight / 3);
+        }
+      });
+    }
+
     /** o destino de um item do sumário do pdf.js → página (1..n) */
     async function paginaDoDestino(dest: unknown): Promise<number | undefined> {
       try {
@@ -662,6 +783,45 @@ export const motorPdf: MotorDeLeitura = {
 
     return {
       paginas: n,
+      async buscar(digitado, progresso, sinal) {
+        const termo = termoDeBusca(digitado);
+        const achados: Achado[] = [];
+        if (!termo) return achados;
+        for (let i = 0; i < n; i++) {
+          if (desmontada || sinal?.aborted) break;
+          let original: string;
+          try {
+            original = await textoDaPagina(i);
+          } catch {
+            continue; // página que o pdf.js não lê (danificada): a busca segue nas outras
+          }
+          acharEm(dobrarTexto(original), termo).forEach(([a, b], k) =>
+            achados.push({
+              chave: `${i + 1}#${k}`,
+              onde: `p. ${rotuloDa(i + 1)}`,
+              pagina: i + 1,
+              ...recorte(original, a, b),
+            }),
+          );
+          if (i % 8 === 7 || i === n - 1) progresso?.([...achados], (i + 1) / n);
+        }
+        return achados;
+      },
+      mostrarAchado(a, digitado) {
+        const anterior = achado;
+        const [pg, k] = (a?.chave ?? '').split('#').map(Number);
+        achado = a && pg && digitado ? { pagina: pg, ordem: k ?? 0, termo: termoDeBusca(digitado), rolar: true } : null;
+        if (anterior) for (let i = 0; i < n; i++) if (paginas[i]!.achados) acenderAchados(i);
+        if (!achado) return;
+        const p = paginas[achado.pagina - 1];
+        // já desenhada: acende e rola até a ocorrência; senão vai pra página e acende quando a camada de texto chegar
+        if (p?.texto) {
+          rolarPara({ pagina: achado.pagina, fracao: 0 });
+          for (let i = 0; i < n; i++) if (paginas[i]!.texto) acenderAchados(i);
+        } else rolarPara({ pagina: achado.pagina, fracao: 0 });
+        atualizarJanela();
+        avisarPosicao();
+      },
       irParaFracao(f) {
         const x = Math.min(1, Math.max(0, f)) * n;
         const pagina = Math.min(n, Math.floor(x) + 1);

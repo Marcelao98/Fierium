@@ -1,6 +1,8 @@
 // @fierium/leitores — os motores de leitura (um por formato) e a tomada comum (MotorDeLeitura).
 // Sem React e sem o núcleo: cada motor é testável sozinho com um DOM falso (jsdom).
 export * from './motor';
+export * from './busca';
+export * from './selos';
 export { motorEpub } from './epub/motor-epub';
 export { motorPdf } from './pdf/motor-pdf';
 export * from './pintor/index';

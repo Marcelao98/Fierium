@@ -1,5 +1,5 @@
 // Área "marcações": destaques, notas e ligações entre trechos.
-import type { Marcacao } from '@fierium/contratos';
+import { ESTADOS_SELO, type EstadoSelo, type Marcacao } from '@fierium/contratos';
 import { ErroFierium } from '../cliente';
 import { novoId } from './dados-exemplo';
 import type { Base, Tratadores } from './base';
@@ -23,13 +23,17 @@ export function comandosMarcacoes(
     'marcacao.criar': (a) => {
       b.edicao(a.edicaoId);
       if (!a.trecho.trim() && a.tipo === 'destaque') throw new ErroFierium('ARGUMENTO_INVALIDO', 'marcação sem trecho');
+      if (a.tipo === 'selo') conferirSelo(a.cor);
       const m: Marcacao = { ...a, id: novoId(b.agora()), criadaEm: b.agora(), editadaEm: b.agora() };
       b.estado.marcacoes.push(m);
       return m;
     },
     'marcacao.atualizar': ({ id, ...mud }) => {
       const m = b.marcacao(id);
-      if (mud.cor !== undefined) m.cor = mud.cor;
+      if (mud.cor !== undefined) {
+        if (m.tipo === 'selo') conferirSelo(mud.cor);
+        m.cor = mud.cor;
+      }
       if (mud.nota !== undefined) {
         if (mud.nota.trim()) m.nota = mud.nota;
         else delete m.nota;
@@ -46,4 +50,10 @@ export function comandosMarcacoes(
       return null;
     },
   };
+}
+
+/** Num selo, `cor` é o estado (D33). */
+function conferirSelo(cor: string) {
+  if (!ESTADOS_SELO.includes(cor as EstadoSelo))
+    throw new ErroFierium('ARGUMENTO_INVALIDO', `estado de selo desconhecido: ${cor} (use certo, errado ou revisar)`);
 }

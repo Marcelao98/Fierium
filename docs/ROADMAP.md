@@ -222,7 +222,7 @@ acha por autor sem acento; abrir com 2.000 arquivos cumpre o orçamento.
 - [x] Navegação rápida: régua arrastável ("Página N de M"), menu rápido (botão direito/F2) com "Ir para a página"
 - [ ] Zoom (largura, página inteira, livre), página dupla
 - [x] Sumário (outline do PDF, no menu rápido)
-- [ ] Busca no livro
+- [x] Busca no livro (Ctrl+F sem acento, lista de achados, "voltar" com Alt+←) — 30/11, falta o Marcelo conferir
 - [ ] Cortar margens
 - [ ] Temas que repintam a página (o Pintor do KOFlibrary, reescrito), brilho, contraste, luz quente
 - [ ] Posição exata salva
@@ -238,7 +238,8 @@ e abrir volta na mesma página.
       voltar no lugar ao reabrir
 - [ ] Fonte, tamanho, entrelinha, margens, justificar; página ou rolagem; colunas na tela larga
 - [x] Sumário (toc, no menu rápido) e pular pra qualquer ponto (régua e "Ir para %")
-- [ ] Temas de leitura; busca no livro
+- [ ] Temas de leitura
+- [x] Busca no livro (Ctrl+F em todos os capítulos) — 30/11
 - [ ] Posição exata (CFI)
 
 **Aceite (CP5):** teus EPUBs abrem com capa, sumário e as tuas preferências; mudar a fonte não perde a posição.

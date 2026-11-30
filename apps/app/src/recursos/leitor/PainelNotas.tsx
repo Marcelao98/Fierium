@@ -1,6 +1,7 @@
 // "Notas deste livro": as marcações e notas do livro aberto, na ordem do livro, com filtro por cor e busca. Clicar leva
 // ao trecho; dá pra copiar como citação e apagar daqui.
 import type { CorMarcacao, Marcacao } from '@fierium/contratos';
+import type { ContaSelos, SelosDoCapitulo } from '@fierium/leitores';
 import { Icone } from '@fierium/ui';
 import type { CSSProperties } from 'react';
 import { useMemo, useState } from 'react';
@@ -17,12 +18,17 @@ export function filtrarNotas(ms: Marcacao[], cor: string | null, texto: string):
 export function PainelNotas({
   marcacoes,
   cores,
+  exercicios,
+  aoIrCapitulo,
   aoIr,
   aoCopiarCitacao,
   aoApagar,
 }: {
   marcacoes: Marcacao[];
   cores: CorMarcacao[];
+  /** os selos (✓ ✗ ?) do livro: o total e por capítulo */
+  exercicios?: { conta: ContaSelos; porCapitulo: SelosDoCapitulo[] } | undefined;
+  aoIrCapitulo?(alvo: string): void;
   aoIr(m: Marcacao): void;
   aoCopiarCitacao(m: Marcacao): void;
   aoApagar(m: Marcacao): void;
@@ -34,6 +40,35 @@ export function PainelNotas({
 
   return (
     <aside className="leitor-painel" aria-label="Notas deste livro">
+      {exercicios && (
+        <section className="painel-exercicios" aria-label="Exercícios">
+          <h3>Exercícios</h3>
+          <p className="painel-exercicios-total">
+            <b data-estado="certo">✓ {exercicios.conta.certo}</b>
+            <b data-estado="errado">✗ {exercicios.conta.errado}</b>
+            <b data-estado="revisar">? {exercicios.conta.revisar}</b>
+            <span>
+              {exercicios.conta.certo + exercicios.conta.errado > 0 &&
+                `${Math.round((exercicios.conta.certo / (exercicios.conta.certo + exercicios.conta.errado)) * 100)}% de acerto`}
+            </span>
+          </p>
+          {exercicios.porCapitulo.length > 0 && (
+            <ul className="painel-exercicios-caps">
+              {exercicios.porCapitulo.map((c) => (
+                <li key={`${c.alvo}-${c.titulo}`}>
+                  <button disabled={!c.alvo} onClick={() => aoIrCapitulo?.(c.alvo)}>
+                    <span>{c.titulo}</span>
+                    <small>
+                      ✓ {c.certo} · ✗ {c.errado}
+                      {c.revisar > 0 && ` · ? ${c.revisar}`}
+                    </small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
       <h3>Notas deste livro</h3>
       <input
         className="painel-busca"

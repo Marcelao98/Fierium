@@ -13,6 +13,30 @@ Uma entrada por sessão de trabalho, **a mais nova em cima**. Modelo:
 **Onde parou:** estado exato e o próximo passo (e se está esperando o Marcelo).
 ```
 
+## 2026-11-30 · Leitor · busca no livro, "voltar", número da página e selos de exercício
+
+**Pedido:** continuar o leitor: buscar dentro do livro, voltar pra onde se estava depois de pular, ver o número da
+página e marcar exercícios como certo/errado/revisar com um placar.
+**Feito:**
+- Busca (`packages/leitores/src/busca.ts`, `BuscaLivro.tsx`): Ctrl+F, sem acento/maiúscula e com espaços juntos;
+  cada motor busca do seu jeito (PDF por página, EPUB por capítulo, texto por parágrafo) e acende o achado; Enter /
+  Shift+Enter andam, lista de resultados ("p. 4", capítulo), Esc fecha só a busca.
+- Voltar: busca, sumário, régua e "Ir para" guardam de onde se saiu (saltos seguidos em < 2 s contam como um);
+  botão "↩ Voltar para p. N" e Alt+←.
+- Número da página: `PaginaAtual` no `posicao` do motor (PDF de verdade, com o número impresso se for outro; EPUB
+  aproximado).
+- Selos (D33, `selos.ts`): modo exercícios (V, botão "Exercícios" ou menu rápido); clicar põe ✓ e troca ✓ → ✗ → ? →
+  tira; botão direito num selo abre o menu do selo. Placar total e por capítulo no painel de notas, e na obra.
+  Rust: tipo `selo` aceito com estado conferido, fora da busca geral e das notas esquecidas.
+- Testes: `busca.test.ts`, `selos.test.ts`, motor de texto, Rust `selo_guarda_o_estado_e_fica_fora_da_busca`, e2e
+  `busca-exercicios.spec.ts` (PDF e EPUB).
+**Decidido:** D33.
+**Medido / conferido:** `pnpm check` (46 nos leitores, 46 na interface), `pnpm e2e --trace off` 24/24,
+`pnpm check:rust` verde.
+**Deu errado / aprendido:** a sessão anterior parou sem JORNAL; esta só rodou os portões e registrou.
+**Onde parou:** sem commit (branch `local/descobrir`). Esperando o Marcelo testar no app: Ctrl+F num PDF e num EPUB
+reais, o voltar, o número da página e o modo exercícios com o placar.
+
 ## 2026-11-17 · Leitor · barra de rolagem dupla, PDF lento, navegação rápida e menu rápido
 
 **Pedido:** (1) a barra de rolagem do PDF não funcionava: havia uma barra a mais, "que não serve pra nada", na frente

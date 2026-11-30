@@ -1,9 +1,9 @@
 // O que o menu do botão direito mostra em cada caso (puro, testável): com texto selecionado, em cima de uma
 // marcação ou sem nada (a página). O componente só desenha; as ações vêm da casca do leitor.
-import type { CorMarcacao } from '@fierium/contratos';
+import type { CorMarcacao, EstadoSelo } from '@fierium/contratos';
 import type { NomeIcone } from '@fierium/ui';
 
-export type CasoMenu = 'selecao' | 'marcacao' | 'pagina';
+export type CasoMenu = 'selecao' | 'marcacao' | 'selo' | 'pagina';
 
 export type ItemMenu =
   | { tipo: 'sep' }
@@ -29,6 +29,8 @@ export interface AcoesMenu {
   editarNota(): void;
   trocarCor(id: string): void;
   apagar(): void;
+  /** selo de exercício: ✓ certo, ✗ errei, ? revisar */
+  mudarSelo?: (estado: EstadoSelo) => void;
   marcarPagina(): void;
   abrirNotas(): void;
   abrirTema(): void;
@@ -67,6 +69,16 @@ export function itensDoMenu({ caso, cores, corAtual, formato, paginaMarcada, aco
       acao('copiar', 'Copiar', 'baixar', a.copiar, { atalho: 'Ctrl+C' }),
       acao('copiar-citacao', 'Copiar como citação', 'ligar', a.copiarCitacao, { atalho: 'Ctrl+Shift+C' }),
       ...(a.pesquisar ? [SEP, acao('pesquisar', 'Pesquisar no livro', 'buscar', a.pesquisar)] : []),
+    ];
+  }
+  if (caso === 'selo') {
+    const mudar = (e: EstadoSelo) => () => a.mudarSelo?.(e);
+    return [
+      acao('selo-certo', '✓ Certo', 'check', mudar('certo')),
+      acao('selo-errado', '✗ Errei', 'fechar', mudar('errado')),
+      acao('selo-revisar', '? Revisar depois', 'marcador', mudar('revisar')),
+      SEP,
+      acao('apagar', 'Tirar o selo', 'lixo', a.apagar, { perigo: true }),
     ];
   }
   if (caso === 'marcacao') {

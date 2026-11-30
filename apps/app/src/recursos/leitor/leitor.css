@@ -828,3 +828,268 @@
     min-width: 0;
   }
 }
+
+/* ---------- busca no livro (Ctrl+F) ---------- */
+.busca-livro {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  z-index: 4;
+  width: min(560px, calc(100% - 24px));
+  transform: translateX(-50%);
+  border-radius: var(--raio-3);
+  border: 1px solid rgba(217, 181, 106, 0.45);
+  background: var(--l-vidro);
+  color: var(--l-texto);
+  backdrop-filter: blur(18px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  font-family: var(--fonte-ui);
+  animation: surgir var(--medio) var(--curva-sonho);
+}
+.busca-livro-barra {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+}
+.busca-livro-barra input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+}
+.busca-livro-barra button {
+  width: 30px;
+  height: 30px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.busca-livro-barra button:hover,
+.busca-livro-barra button[aria-pressed='true'] {
+  background: rgba(217, 181, 106, 0.2);
+}
+.busca-livro-conta {
+  font-size: 12px;
+  color: var(--l-texto-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.busca-livro-lido {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+.busca-livro-lido span {
+  display: block;
+  height: 100%;
+  background: #d9b56a;
+  transition: width 0.2s;
+}
+.busca-livro-lista {
+  max-height: min(50vh, 420px);
+  overflow: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  border-top: 1px solid var(--l-borda);
+}
+.busca-livro-lista button {
+  display: grid;
+  gap: 2px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.busca-livro-lista button:hover,
+.busca-livro-lista button[aria-current='true'] {
+  background: rgba(217, 181, 106, 0.18);
+}
+.busca-livro-lista small {
+  color: var(--l-texto-2);
+  font-size: 11px;
+}
+.busca-livro-lista mark {
+  border-radius: 2px;
+  background: rgba(255, 140, 0, 0.45);
+  color: inherit;
+}
+
+/* ---------- selos de exercício ---------- */
+.leitor [data-estado='certo'] {
+  --selo: #2e9e5b;
+}
+.leitor [data-estado='errado'] {
+  --selo: #d0443e;
+}
+.leitor [data-estado='revisar'] {
+  --selo: #d8a224;
+}
+.leitor-exercicios b {
+  font-weight: 700;
+  color: var(--selo);
+  font-variant-numeric: tabular-nums;
+}
+.leitor-exercicios b + b {
+  margin-left: 6px;
+}
+.leitor-exercicios[aria-pressed='true'] {
+  border-color: #2e9e5b !important;
+  box-shadow: 0 0 0 2px rgba(46, 158, 91, 0.35);
+}
+.leitor[data-modo-selo='true'] .leitor-palco {
+  cursor: copy;
+}
+.leitor-aviso-selo {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  z-index: 3;
+  transform: translateX(-50%);
+  max-width: calc(100% - 24px);
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(46, 158, 91, 0.6);
+  background: var(--l-vidro);
+  color: var(--l-texto);
+  backdrop-filter: blur(14px);
+  font: 13px/1.4 var(--fonte-ui);
+  pointer-events: none;
+}
+.leitor-aviso-selo b {
+  margin-right: 6px;
+  color: #2e9e5b;
+}
+.leitor-aviso-selo i {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--selo);
+}
+.leitor-aviso-selo kbd {
+  padding: 0 4px;
+  border: 1px solid var(--l-borda);
+  border-radius: 4px;
+  font: inherit;
+  font-size: 11px;
+}
+.busca-livro ~ .leitor-aviso-selo {
+  top: auto;
+  bottom: 56px;
+}
+.painel-exercicios {
+  margin-bottom: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--l-borda);
+}
+.painel-exercicios-total {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.painel-exercicios-total b {
+  color: var(--selo);
+}
+.painel-exercicios-total span {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--l-texto-2);
+}
+.painel-exercicios-caps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.painel-exercicios-caps button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: 13px var(--fonte-ui);
+  text-align: left;
+  cursor: pointer;
+}
+.painel-exercicios-caps button:hover:not(:disabled) {
+  background: rgba(217, 181, 106, 0.15);
+}
+.painel-exercicios-caps small {
+  white-space: nowrap;
+  color: var(--l-texto-2);
+}
+
+/* ---------- voltar e número da página ---------- */
+.leitor-voltar {
+  position: absolute;
+  left: 16px;
+  bottom: 52px;
+  z-index: 3;
+  display: flex;
+  overflow: hidden;
+  border-radius: 999px;
+  border: 1px solid rgba(217, 181, 106, 0.5);
+  background: var(--l-vidro);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+}
+.leitor-voltar button {
+  padding: 7px 12px;
+  border: 0;
+  background: transparent;
+  color: var(--l-texto);
+  font: 13px var(--fonte-ui);
+  cursor: pointer;
+}
+.leitor-voltar button + button {
+  padding: 7px 10px;
+  border-left: 1px solid var(--l-borda);
+  color: var(--l-texto-2);
+}
+.leitor-voltar button:hover {
+  background: rgba(217, 181, 106, 0.18);
+}
+.leitor-pagina {
+  position: absolute;
+  right: 30px;
+  bottom: 48px;
+  z-index: 2;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--l-vidro);
+  color: var(--l-texto-2);
+  font: 12px var(--fonte-ui);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: bottom var(--medio) var(--curva);
+}
+.leitor[data-veu='true'] .leitor-pagina {
+  bottom: 12px;
+  opacity: 0.75;
+}
+/* no PDF a régua já diz "Página N de M": o número do canto só fica quando a interface some */
+.leitor:not([data-veu='true']) .leitor-pagina[data-regua='true'] {
+  opacity: 0;
+}

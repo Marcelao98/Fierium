@@ -14,7 +14,12 @@ export function criarNotas(s: Servicos) {
   async function carregar() {
     const meu = ++pedido;
     const [marcacoes, obras] = await Promise.all([s.chamar('marcacoes.listar', {}), s.chamar('obras.listar', {})]);
-    if (meu === pedido) store.setState({ marcacoes, obras: new Map(obras.map((o) => [o.id, o])) });
+    // os selos de exercício (✓ ✗ ?) não são notas: ficam no leitor e na página da obra
+    if (meu === pedido)
+      store.setState({
+        marcacoes: marcacoes.filter((m) => m.tipo !== 'selo'),
+        obras: new Map(obras.map((o) => [o.id, o])),
+      });
   }
   s.eventos.ouvir('marcacoes-mudaram', () => void carregar().catch(() => undefined));
   return {
