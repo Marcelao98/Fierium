@@ -111,8 +111,11 @@ export function Leitor({ leitor, leitura }: { leitor: EstadoLeitor; leitura: Lei
   useEffect(() => {
     void leitor.abrir(leitura.obraId, leitura.edicaoId).catch(() => fecharLeitura());
     const t = setInterval(() => leitor.tique(), 1000);
+    const sumiu = () => void (document.hidden && leitor.guardar());
+    document.addEventListener('visibilitychange', sumiu);
     return () => {
       clearInterval(t);
+      document.removeEventListener('visibilitychange', sumiu);
       void leitor.fechar().catch(() => undefined);
     };
   }, [leitor, leitura.obraId, leitura.edicaoId]);

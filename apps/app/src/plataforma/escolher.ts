@@ -6,7 +6,6 @@
 import {
   criarClienteCombinado,
   criarClienteMemoria,
-  criarClienteSemSessoesDeDemonstracao,
   criarClienteTauri,
   type Cliente,
   type Invocar,
@@ -72,7 +71,7 @@ export async function escolherPlataforma(url: URL): Promise<Plataforma> {
   };
   const rust = criarClienteTauri(invocar);
   const noRust = new Set(await rust.chamar('app.comandos', {}));
-  const combinado = criarClienteSemSessoesDeDemonstracao(criarClienteCombinado(rust, memoria, noRust));
+  const combinado = criarClienteCombinado(rust, memoria, noRust);
   return {
     cliente: combinado,
     enviarLog: (l) => void invocar('chamar', { cmd: 'log.escrever', args: l }).catch(() => undefined), // o log não pode gerar log

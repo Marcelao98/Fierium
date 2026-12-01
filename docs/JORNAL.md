@@ -13,6 +13,72 @@ Uma entrada por sessão de trabalho, **a mais nova em cima**. Modelo:
 **Onde parou:** estado exato e o próximo passo (e se está esperando o Marcelo).
 ```
 
+## 2026-12-01 · M8 · EPUB: a rolagem passa de um capítulo pro outro
+
+**Pedido:** "não dá pra rolar depois da página 75" no Men at Arms.
+**Causa (medida no app real, pelo inspetor do WebKitGTK):** não era travamento. O leitor mostra um capítulo por vez
+(`flow: 'scrolled-doc'`) e a página 76 é o fim do capítulo 1; a moldura estava certa (texto 50835 px = moldura 50835 px).
+A rolagem acabava ali e só o botão › passava de capítulo.
+**Feito:** `motor-epub.ts` — continuar girando a roda no fim do capítulo (300 px de insistência) abre o próximo; no
+começo, subir abre o anterior já no fim. Teste e2e novo (falhou antes, passa depois). Tiradas as tentativas no chute
+(esticar moldura, diagnóstico de medidas).
+**Medido / conferido:** `pnpm check`, `pnpm e2e` (25); no app real com roda simulada: entrou no capítulo 2 e voltou pro fim do 1.
+**Aprendido:** pra ver o app real por dentro, compile uma cópia com `--features tauri/custom-protocol,tauri/devtools
+--target-dir target/inspecao` e rode com `WEBKIT_INSPECTOR_HTTP_SERVER=127.0.0.1:9222`; o protocolo é o do Web
+Inspector (mensagens embrulhadas em `Target.sendMessageToTarget`).
+## 2026-12-01 · M8 · leitura honesta e testes por funcionalidade
+
+**Pedido:** rolar o livro por engano não pode contar como lido; uma parte de testes pra cada funcionalidade.
+**Feito:** `apps/app/src/recursos/leitor/leitura-honesta.ts` (puro): balde de crédito de páginas e confirmação de fim;
+o `estado.ts` do leitor usa ele; `progresso.salvar` ganhou `confirmada` (Rust `progresso_salvar_lido`: sem confirmar,
+98% não marca lida e uma obra já lida continua lida). Regra de testes no AGENTS.md/PLANO.md e `docs/TESTES.md`.
+**Decidido:** D35.
+**Medido / conferido:** `pnpm check` (56 na interface), `pnpm check:rust`, `pnpm e2e --trace off`.
+**Onde parou:** rolagem do EPUB ainda não reproduzida no app real (o livro não estava aberto; teclas virtuais foram
+pro terminal em vez do app). Próximo: o Marcelo abre o livro com o mouse em cima e a roda virtual (uinput) roda.
+
+## 2026-12-01 · Leitor · EPUB parava de rolar no meio do capítulo (WebKit)
+
+**Pedido:** no app, rolando muito o EPUB (Men at Arms), uma hora a roda do mouse parava de descer.
+**Feito:** o epub.js mede a altura do capítulo até o fim do texto, sem o padding de baixo do `<body>` (4rem): sobrava
+uma rolagem de 64 px DENTRO do iframe, e no WebKitGTK a roda grudava nela e não passava pro contêiner. Agora o
+`<html>` do capítulo tem `overflow: hidden`, o body não tem respiro embaixo e o respiro foi pro `.epub-container`
+(`aparencia.ts`, `motor-epub.ts`). e2e do EPUB confere que o capítulo não rola por dentro.
+**Medido / conferido:** reproduzido com o livro real no Chromium (medindo): antes `docSH 76429 > iframe 76365`,
+depois iguais. O WebKit do Playwright não roda no Fedora (pede bibliotecas do Ubuntu): falta o Marcelo conferir no app.
+`pnpm check`, `pnpm e2e --trace off` 24/24.
+**Deu errado / aprendido:** só o `overflow: hidden` piorou no app: o WebKitGTK manda a roda pro documento do iframe
+e não repassa pro contêiner, então travou de vez. Agora o motor ouve a roda dentro do capítulo e rola o
+`.epub-container` por conta própria (Ctrl+roda fica com o zoom). Não confiar no encadeamento de rolagem do WebKit.
+**Onde parou:** esperando o Marcelo rolar o Men at Arms até o fim de um capítulo no app.
+
+## 2026-11-30 · M8 · estatísticas de verdade no app (E1 + E2)
+
+**Pedido:** fazer os cartões E1 e E2 aqui mesmo, sem despachar.
+**Feito:** Rust `estatisticas.rs` (migração v5: sessões com dia/hora locais e aparelho, metas; resumo, metas e ritmo
+iguais ao exemplo em memória); `sessao.registrar`, `estatisticas.resumo`, `metas.salvar` no Rust; o app não descarta
+mais as sessões. Leitor grava aos pedaços (5 min, janela escondida, fechar). Tela de Estatísticas aparece no app
+(sem o aviso). Página da obra: "≈ X restantes pelo seu ritmo".
+**Medido / conferido:** `pnpm check` (49 na interface), `pnpm check:rust` (5 testes novos), `pnpm e2e --trace off` 24/24.
+**Deu errado / aprendido:** nada quebrou; o banco do Marcelo migra pra v5 ao abrir (cópia `fierium.db.v4.bak` ao lado).
+**Onde parou:** ⏸ CP8a — o Marcelo lê uns dias e confere hoje/semana/sequência/metas e o "restantes" na obra. Depois: E3
+retrospectiva do mês/ano.
+
+## 2026-11-30 · M7 fechado, M8 começado · ROADMAP acertado e cartões das estatísticas
+
+**Pedido:** ver onde parou, abrir o app novo, fechar o M7, começar o M8 e tirar as inconsistências da documentação.
+**Feito:** executável recompilado (estava sem os dois últimos commits). ROADMAP: tirada a tabela velha de marcos e o
+fluxograma da ordem antiga; M7 ✅ (com as sobras num M7b: criar ligação, ajustar pontas, nota solta, região no mangá);
+M3/M4/M5 🟨 com o que já está feito (temas, busca, sumário); M8 🟨 com cartões. Cartões do M7 → "junto". PROXIMO.md
+atualizado. Onda 0 do M8 🧭: `fusoMinutos?` em `sessao.registrar`/`estatisticas.resumo` (+ `fusoMinutos()` nos
+contratos) e `segundosPorPagina` no resumo (o exemplo em memória já calcula). Cartões `docs/cartoes/m8/` (E1 Rust,
+E2 tela, juntos).
+**Decidido:** D34 (o dia da sessão é o dia local de quando aconteceu).
+**Medido / conferido:** `pnpm check` verde (47 na interface, 46 nos leitores, 17 no cliente).
+**Deu errado / aprendido:** o ROADMAP dizia "M7 ⬜ próximo" com o M7 já juntado: ao fechar cartões, marcar o ROADMAP
+na mesma hora.
+**Onde parou:** despachar E1 e E2 (`pnpm despachar`, D28) → revisar e juntar → ⏸ CP8a (o Marcelo lê uns dias e confere).
+
 ## 2026-11-30 · Leitor · busca no livro, "voltar", número da página e selos de exercício
 
 **Pedido:** continuar o leitor: buscar dentro do livro, voltar pra onde se estava depois de pular, ver o número da

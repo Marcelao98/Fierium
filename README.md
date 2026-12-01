@@ -64,8 +64,8 @@ Na prática, é uma **biblioteca pessoal com leitores integrados**:
 - **Corrigir exercícios no livro.** Modo exercícios: um clique põe ✓, outro troca pra ✗ ou ?, com o placar por
   capítulo e a % de acerto.
 - **Descobrir.** Os clássicos de domínio público (Project Gutenberg) aparecem em cinza na biblioteca: um clique e baixa.
-- **Estatísticas sem culpa** *(em breve)*. Tempo, sequência e metas fazem parte do produto, mas ainda não contam a
-  leitura real: no programa a tela avisa isso; os números de demonstração aparecem só no navegador.
+- **Estatísticas sem culpa.** O programa grava as suas sessões de leitura de verdade: tempo, sequência, metas e o seu
+  ritmo em cada obra. E é honesto: rolar por engano não conta página nem termina o livro.
 - **Seu, pra sempre.** Funciona sem internet, sem conta, e nunca altera os seus arquivos.
 
 O Fierium vai **substituir o [KOFlibrary](https://github.com/Marcelao98/KOFLibrary)** quando fizer tudo o que ele faz.
@@ -86,7 +86,7 @@ O Fierium vai **substituir o [KOFlibrary](https://github.com/Marcelao98/KOFLibra
     <td><img src="docs/imagens/linux-abertura.jpg" alt="O Fierium rodando como programa no Linux (Tauri)"></td>
   </tr>
   <tr>
-    <td align="center"><sub>Estatísticas de demonstração no navegador</sub></td>
+    <td align="center"><sub>Estatísticas: tempo, sequência e o ano de leitura</sub></td>
     <td align="center"><sub>Rodando como programa de verdade no Linux</sub></td>
   </tr>
 </table>
@@ -100,9 +100,9 @@ O Fierium vai **substituir o [KOFlibrary](https://github.com/Marcelao98/KOFLibra
 |---|---|
 | ✅ Biblioteca | SQLite local, pastas, metadados e capas de dentro do arquivo, obra ≠ arquivo (edições), catálogo do Gutenberg |
 | ✅ PDF | aos pedaços (PDFs de centenas de MB), temas, sumário, régua, busca, marcações que cruzam páginas |
-| ✅ EPUB | capítulos, posição exata, sumário, busca em todos os capítulos, marcações |
+| ✅ EPUB | capítulos, posição exata, sumário, busca em todos os capítulos, marcações; rolar no fim abre o próximo capítulo |
 | ✅ Marcações | cores com significado, notas, citações, exportar em Markdown, selos de exercício |
-| ⬜ Estatísticas reais | só demonstração no navegador; o programa ainda não registra sessões de leitura (M8) |
+| ✅ Estatísticas | sessões de leitura gravadas de verdade, resumo, metas, ritmo por obra; rolar por engano não conta |
 | ⬜ Mangá/HQ | CBZ/CBR depois (M6) |
 
 ## Roadmap
@@ -118,7 +118,7 @@ Checklist completo em [docs/ROADMAP.md](docs/ROADMAP.md).
 | ⏭️ | **M1.5** Identidade de Fieri | o sonho, os mundos, as constelações, o selo |
 | 🟨 | **M3** Biblioteca de verdade | SQLite e pastas conectados; metadados e aceite pendentes |
 | 🟨 | **M4** Leitor de PDF | intervalos, temas, sumário, régua, busca; zoom e cortar margens pendentes |
-| 🟨 | **M7** Marcações · ⬜ **M8** estatísticas reais | marcações no PDF e EPUB prontas; estatísticas reais a fazer |
+| 🟨 | **M7** Marcações · 🟨 **M8** estatísticas reais | marcações no PDF e EPUB prontas; estatísticas reais feitas, em teste |
 | 🟨 | **M5** Leitor de EPUB · ⬜ **M6** mangá | motor EPUB implementado; validar Tauri; CBZ/CBR depois |
 | ⬜ | **M9 · M10** Backup, importar o KOFlibrary, v1.0 Linux | atualização assinada |
 | ⬜ | **M11–M13** Windows, Android, sincronia | e aí o KOFlibrary se aposenta |

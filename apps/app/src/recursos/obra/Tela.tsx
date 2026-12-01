@@ -25,7 +25,7 @@ import './obra.css';
 const tamanho = (b: number) => (b > 1e6 ? `${(b / 1e6).toFixed(1)} MB` : `${Math.round(b / 1e3)} KB`);
 
 export function TelaObra({ estado, id }: { estado: PaginaObraEstado; id: string }) {
-  const { obra, marcacoes: marcacoesDaObra, colecoes, parecidas } = useFatia(estado.store, (s) => s);
+  const { obra, marcacoes: marcacoesDaObra, colecoes, parecidas, ritmo } = useFatia(estado.store, (s) => s);
   // os selos de exercício (✓ ✗ ?) viram um placar; a lista é só das marcações e notas
   const notas = marcacoesDaObra.filter((m) => m.tipo !== 'selo');
   const selos = contarSelos(marcacoesDaObra);
@@ -113,8 +113,8 @@ export function TelaObra({ estado, id }: { estado: PaginaObraEstado; id: string 
                 <Anel fracao={f} />
                 {obra.relacao.estado === 'lida'
                   ? `Lida ${obra.relacao.terminadaEm ? haQuanto(obra.relacao.terminadaEm) : ''}`
-                  : tempoRestante(obra)
-                    ? `${tempoRestante(obra)} restantes`
+                  : tempoRestante(obra, ritmo ?? undefined)
+                    ? `${tempoRestante(obra, ritmo ?? undefined)} restantes${ritmo ? ' pelo seu ritmo' : ''}`
                     : ''}
               </span>
             )}

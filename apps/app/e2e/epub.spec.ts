@@ -103,6 +103,14 @@ test('EPUB: abre o capítulo 1, passa pro próximo e reabre pelo CFI', async ({ 
   await page.keyboard.press('ArrowLeft');
   await expect(leitura(page).getByRole('heading', { name: 'Capítulo 2' })).toBeVisible();
 
+  // o capítulo não rola por dentro do iframe (no WebKit a roda do mouse grudava nessa rolagem e parava de descer):
+  // quem rola é só o contêiner de fora
+  const rolagemDoCapitulo = await page.evaluate(() => {
+    const f = document.querySelector('.fl-epub iframe') as HTMLIFrameElement;
+    return getComputedStyle(f.contentDocument!.documentElement).overflowY;
+  });
+  expect(rolagemDoCapitulo).toBe('hidden');
+
   const cfi = (await estado(page)).posicao;
   expect(cfi).toContain('epubcfi');
   await page.screenshot({ path: 'e2e/prints/epub-capitulo2.png' });
@@ -111,6 +119,27 @@ test('EPUB: abre o capítulo 1, passa pro próximo e reabre pelo CFI', async ({ 
   await expect(leitura(page).getByRole('heading', { name: 'Capítulo 2' })).toBeVisible({ timeout: 15_000 });
   await expect(leitura(page).getByRole('heading', { name: 'Capítulo 1' })).toHaveCount(0);
   expect(erros).toEqual([]);
+});
+
+test('EPUB: rolar além do fim do capítulo passa pro próximo; rolar acima do começo volta', async ({ page }) => {
+  await abrir(page);
+  await expect(leitura(page).getByRole('heading', { name: 'Capítulo 1' })).toBeVisible({ timeout: 15_000 });
+  const caixa = page.locator('.fl-epub .epub-container');
+  const box = (await caixa.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // desce até o fim do capítulo 1 e continua girando a roda
+  await caixa.evaluate((c) => (c.scrollTop = c.scrollHeight));
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, 120);
+  await expect(leitura(page).getByRole('heading', { name: 'Capítulo 2' })).toBeVisible();
+  // um toque na roda no fim não troca de capítulo (só insistir)
+  await caixa.evaluate((c) => (c.scrollTop = c.scrollHeight));
+  await page.mouse.wheel(0, 120);
+  await page.waitForTimeout(300);
+  await expect(leitura(page).getByRole('heading', { name: 'Capítulo 2' })).toBeVisible();
+  // no começo, subir insistindo volta pro capítulo 1
+  await caixa.evaluate((c) => (c.scrollTop = 0));
+  for (let i = 0; i < 8; i++) await page.mouse.wheel(0, -120);
+  await expect(leitura(page).getByRole('heading', { name: 'Capítulo 1' })).toBeVisible();
 });
 
 test('EPUB: arquivo ilegível vira erro com código', async ({ page }) => {

@@ -31,7 +31,10 @@ export function coresDoEpub(a: ConfigLeitura): { fundo: string; texto: string } 
 }
 
 const MARGEM = '0 auto';
-const RESPIRO = '2rem 1.25rem 4rem';
+// Sem respiro embaixo DENTRO do capítulo: o epub.js mede a altura até o fim do texto (sem o padding do <body>), e o
+// que sobra vira uma rolagem de 64 px dentro do iframe. No WebKit (o app no Linux) a roda do mouse grudava nessa
+// rolagem e parava de descer o capítulo. O respiro de baixo fica no contêiner de fora (motor-epub.ts).
+const RESPIRO = '2rem 1.25rem 0';
 
 /** As propriedades que vão no <body> do capítulo. */
 export function estiloDoCorpo(a: ConfigLeitura): Record<string, string> {
@@ -55,6 +58,8 @@ export function regrasGerais(a: ConfigLeitura): Record<string, Record<string, st
     // o epub.js regrava a margem e o respiro do <body> a cada redimensionamento (a coluna ia parar colada na
     // esquerda); a regra com !important vale mais que o estilo que ele escreve
     body: { margin: `${MARGEM} !important`, padding: `${RESPIRO} !important` },
+    // o capítulo nunca rola sozinho: quem rola é o contêiner de fora (ver o RESPIRO)
+    html: { overflow: 'hidden !important' },
     'a, a:link, a:visited': { color: `${t.texto} !important`, 'text-decoration': 'underline' },
     img: { 'max-width': '100% !important', height: 'auto !important' },
   };

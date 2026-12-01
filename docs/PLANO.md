@@ -44,7 +44,8 @@ Depois da 1.0: Windows (1.1), Android (1.2), sincronia PC ↔ celular (1.3). **O
 
 - [ ] Todos os critérios de aceite do marco conferidos (por teste automático quando der; senão, roteiro manual)
 - [ ] `pnpm check` verde; `pnpm check:rust` verde (a partir do M2); `pnpm e2e` verde se mexeu em tela
-- [ ] Testes novos cobrindo o que foi feito (regra crítica de dados sempre com teste de unidade)
+- [ ] Testes novos cobrindo o que foi feito, um conjunto por funcionalidade (regra crítica de dados sempre com teste
+      de unidade); bug corrigido = teste que falhava antes; a funcionalidade entra no roteiro de [TESTES.md](TESTES.md)
 - [ ] Sem erro escondido: todo erro com código e mensagem em português; `catch` vazio só com o porquê
 - [ ] Documentação atualizada: ROADMAP (checklist), JORNAL (entrada da sessão), DECISOES (se decidiu algo),
       CONTRATOS (se mudou comando), README (se mudou como rodar)

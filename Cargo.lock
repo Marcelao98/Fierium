@@ -988,7 +988,7 @@ dependencies = [
 
 [[package]]
 name = "fierium-app"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "fierium-biblioteca",
  "fierium-catalogo",
@@ -1004,7 +1004,7 @@ dependencies = [
 
 [[package]]
 name = "fierium-biblioteca"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "blake3",
  "fierium-core",
@@ -1022,7 +1022,7 @@ dependencies = [
 
 [[package]]
 name = "fierium-catalogo"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "csv",
  "fierium-core",
@@ -1036,7 +1036,7 @@ dependencies = [
 
 [[package]]
 name = "fierium-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",

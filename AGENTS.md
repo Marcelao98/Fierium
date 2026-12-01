@@ -31,6 +31,10 @@ dependências, integração).
   `nucleo/eventos.ts`); telas falam com o núcleo pelos `Servicos`, nunca pelo cliente; regra de negócio só no Rust.
 - **Nada de erro escondido:** `ErroFierium` com código e mensagem em português; `catch` vazio só com o porquê.
 - **Teste junto:** store com `servicosDeTeste()`, motor com jsdom, componente com Testing Library, fluxo com Playwright.
+- **Cada funcionalidade nova tem os seus testes** (no mínimo um teste automático do comportamento + uma linha no
+  roteiro do app real em `docs/TESTES.md`). **Cada bug: primeiro um teste que falha mostrando o bug**, depois a
+  correção; sem reproduzir, não corrigir no chute. O e2e roda no Chromium: o que depende do WebKitGTK (rolagem,
+  roda do mouse, iframe) se confere no app de verdade pelo roteiro.
 - **Nunca** commitar livro (PDF, EPUB, CBZ…), chave de assinatura ou senha. Arquivos de teste são gerados pelos testes.
 - Commits em português, sem nome de modelo de IA. Não abrir PR sem o Marcelo pedir. `git status` antes de `git add -A`.
 - Ao terminar a sessão: entrada no JORNAL, ROADMAP atualizado, README se mudou como rodar.

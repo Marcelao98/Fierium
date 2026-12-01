@@ -64,6 +64,50 @@ describe('leitor (estado)', () => {
     expect((await s.chamar('estatisticas.resumo', {})).hoje.segundos - antes).toBe(10);
     expect(ouvidos).toEqual(['sessao', 'obra']);
   });
+  it('grava aos pedaços (a cada 5 min e ao esconder) sem contar tempo nem página duas vezes', async () => {
+    const { l, s, dc } = await abrirDomCasmurro();
+    const ouvidos: number[] = [];
+    s.eventos.ouvir('sessao-registrada', ({ segundos }) => ouvidos.push(segundos));
+    const paginas = async () => (await s.chamar('estatisticas.resumo', {})).hoje.paginas;
+    const antes = await paginas();
+    for (let i = 0; i < 300; i++) l.tique();
+    await vi.waitFor(() => expect(ouvidos).toEqual([300]));
+    expect(l.sessao().segundos).toBe(0);
+    const total = dc.edicoes[0]!.paginas ?? 0;
+    const lidasAntes = (await paginas()) - antes;
+    // lê duas páginas de verdade (30 s cada) e vira
+    for (const n of [1, 2]) {
+      for (let i = 0; i < 30; i++) l.tique();
+      l.posicaoMudou('x', 0.62 + n / total);
+    }
+    l.tique();
+    await l.guardar();
+    expect(ouvidos).toEqual([300, 61]);
+    expect((await paginas()) - antes - lidasAntes).toBe(2);
+    for (let i = 0; i < 3; i++) l.tique();
+    await l.fechar(); // 3 s: pouco demais, não grava
+    expect(ouvidos).toEqual([300, 61]);
+    expect((await paginas()) - antes - lidasAntes).toBe(2);
+  });
+  it('rolar até o fim por engano não conta páginas nem termina; ficar no fim confirma', async () => {
+    const { l, s } = await abrirDomCasmurro();
+    const salvos: unknown[] = [];
+    const chamar = s.chamar.bind(s);
+    s.chamar = ((cmd: string, args: { confirmada?: boolean }) => {
+      if (cmd === 'progresso.salvar') salvos.push(args.confirmada);
+      return chamar(cmd as never, args as never);
+    }) as typeof s.chamar;
+    vi.useFakeTimers();
+    l.posicaoMudou('fim', 1); // rolou tudo de uma vez
+    l.tique();
+    vi.advanceTimersByTime(900);
+    expect(salvos).toEqual([false]);
+    expect(l.sessao().honesta.creditado).toBeLessThan(0.002); // só o balde de 1 s (1/5 de página), nada do salto
+    for (let i = 0; i < 8; i++) l.tique(); // ficou no fim lendo
+    vi.advanceTimersByTime(900);
+    vi.useRealTimers();
+    expect(salvos).toEqual([false, true]);
+  });
   it('posição grava com atraso e o que estava pendente grava ao fechar', async () => {
     vi.useFakeTimers();
     const { l, s, dc } = await abrirDomCasmurro();

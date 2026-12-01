@@ -14,11 +14,11 @@
 | `edicao.separar` | `{edicaoId}` → `Obra` (a edição vira uma obra própria; a varredura não junta de novo) | `ARGUMENTO_INVALIDO` (única edição), `NAO_ENCONTRADO` | biblioteca |
 | `colecoes.listar` / `colecao.criar` / `colecao.definirObras` | … → `Colecao` | `ARGUMENTO_INVALIDO`, `NAO_ENCONTRADO` | biblioteca |
 | `edicao.abrir` | `{edicaoId}` → `FonteLeitura`: `{tipo:'texto', capitulos}` ou `{tipo:'arquivo', formato, url, tamanho}` (o arquivo vem aos pedaços pelo endereço — M2/M4) | `NAO_ENCONTRADO` | leitura |
-| `progresso.salvar` | `{edicaoId, posicao, fracao 0..1}` → null | `ARGUMENTO_INVALIDO` | leitura |
-| `sessao.registrar` | `{edicaoId, segundos, paginas}` → null | `NAO_ENCONTRADO` | leitura |
+| `progresso.salvar` | `{edicaoId, posicao, fracao 0..1, confirmada?}` → null (sem confirmar, 98% não marca lida) | `ARGUMENTO_INVALIDO` | leitura |
+| `sessao.registrar` | `{edicaoId, segundos, paginas, fusoMinutos?}` → null | `NAO_ENCONTRADO` | leitura |
 | `marcacoes.listar` | `{obraId?, cor?, texto?}` → `Marcacao[]` (mais novas primeiro) | — | marcações |
 | `marcacao.criar` / `.atualizar` / `.apagar` | … → `Marcacao` / null (apagar tira as ligações que apontavam pra ela) | `ARGUMENTO_INVALIDO`, `NAO_ENCONTRADO` | marcações |
-| `estatisticas.resumo` | — → hoje, semana, sequência, recorde, 365 dias, metas, hora favorita, por área | — | estatísticas |
+| `estatisticas.resumo` | `{fusoMinutos?}` → hoje, semana, sequência, recorde, 365 dias, metas, hora favorita, por área | — | estatísticas |
 | `metas.salvar` | `{metas}` → situação das metas | `ARGUMENTO_INVALIDO` | estatísticas |
 | `busca.tudo` | `{texto}` → obras, coleções, autores e marcações | — | busca |
 

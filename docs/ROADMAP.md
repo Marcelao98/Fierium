@@ -24,11 +24,11 @@ entrega um pacote Linux pra testar.
 | 3 | M2 | Tauri no Linux (pacote Linux desde aqui) | v0.2 | ⏸ |
 | 3b | M1.5 | **Identidade de Fieri** (sonho, mundos, constelações; o selo novo) — [IDENTIDADE.md](IDENTIDADE.md) | v0.2.1 | 🟨 I.1, I.2, I.5 feitos; I.7 pronto pra revisar (`agente/m1.5-i7`); I.3, I.4, I.6, I.8, I.9 a fazer |
 | 4 | M3 | Núcleo Rust e biblioteca de verdade | v0.3 | 🟨 base Rust, pastas e varredura implementadas; aceite pendente |
-| 5 | M4 | Leitor de PDF | v0.4 | 🟨 motor e leitura por intervalos implementados; aceite pendente |
+| 5 | M4 | Leitor de PDF | v0.4 | 🟨 motor, temas (Pintor), régua, sumário e busca feitos; faltam zoom/página dupla, cortar margens, escaneado e o aceite |
 | 5b | M3c | **Catálogo público na biblioteca (cinza → Baixar) + metadados de dentro do arquivo + capas** (D30) | v0.4.1 | ⏸ pronto pra testar: Gutenberg de verdade conferido (78.518 livros), Descobrir com coleções pelas estantes reais e andamento do catálogo na tela (D31) |
-| 6 | M7 | Marcações, notas e ligações (no PDF) **+ temas da página** — prioridade (D29), [cartões](cartoes/m7/ONDAS.md) | v0.5 | ⬜ próximo |
-| 7 | M8 | Estatísticas e metas reais | v0.6 | ⬜ |
-| 8 | M5 | Leitor de EPUB | v0.7 | 🟨 motor implementado; validar Tauri e fechar o marco |
+| 6 | M7 | Marcações, notas e ligações (no PDF) **+ temas da página** — prioridade (D29), [cartões](cartoes/m7/ONDAS.md) | v0.5 | ✅ fechado 30/11 (sobras no M7b, abaixo) |
+| 7 | M8 | Estatísticas e metas reais — [cartões](cartoes/m8/ONDAS.md) | v0.6 | ⏸ E1 e E2 juntos: esperando o CP8a (você ler uns dias); depois a retrospectiva |
+| 8 | M5 | Leitor de EPUB | v0.7 | 🟨 motor, temas, sumário e busca feitos e conferidos no Fedora; faltam fonte/margens/colunas e o CFI exato |
 | 9 | M6 | Leitor de mangá e HQ | v0.8 | ⬜ |
 | 10 | M9 | Backup e importar o KOFlibrary | v0.9 | ⬜ |
 | 11 | M10 | Lançamento Linux | v1.0 | ⬜ |
@@ -36,35 +36,10 @@ entrega um pacote Linux pra testar.
 
 ```mermaid
 flowchart LR
-  M0 --> M1 --> M2 --> M3 --> M4["M4 PDF"] --> M7["M7 Marcações"] --> M8["M8 Estatísticas"]
+  M0 --> M1 --> M2 --> M3 --> M4["M4 PDF"] --> M7["M7 Marcações ✅"] --> M8["M8 Estatísticas"]
   M8 --> M5["M5 EPUB"] --> M6["M6 Mangá"] --> M9 --> M10["M10 v1.0 Linux"] --> M11 --> M12 --> M13
 ```
 
----|---|---|---|---|
-| M0 | Fundação e plano | — | P | 🟨 |
-| M1 | Protótipo de interface (navegador, biblioteca de exemplo) | v0.1 | G | 🟨 |
-| M2 | Prova técnica: Tauri no Linux (e um APK de teste) | v0.2 | M | ⬜ |
-| M3 | Núcleo Rust e biblioteca de verdade | v0.3 | G | ⬜ |
-| M4 | Leitor de PDF | v0.4 | G | ⬜ |
-| M5 | Leitor de EPUB | v0.5 | M | ⬜ |
-| M6 | Leitor de mangá e HQ (CBZ, CBR) | v0.6 | M | ⬜ |
-| M7 | Marcações, notas e ligações | v0.7 | G | ⬜ |
-| M8 | Estatísticas e metas | v0.8 | M | ⬜ |
-| M9 | Backup, exportar/importar e importar o KOFlibrary | v0.9 | M | ⬜ |
-| M10 | **Lançamento Linux** (pacote + atualização assinada) | **v1.0** | M | ⬜ |
-| M11 | Windows | v1.1 | M | ⬜ |
-| M12 | Android | v1.2 | G | ⬜ |
-| M13 | Sincronia PC ↔ celular → **aposentar o KOFlibrary** | v1.3 | G | ⬜ |
-
-Tamanho: P (uma sessão), M (duas ou três), G (várias).
-
-```mermaid
-flowchart LR
-  M0 --> M1 --> M2 --> M3
-  M3 --> M4 & M5 & M6
-  M4 & M5 & M6 --> M7 --> M8 --> M9 --> M10["M10 v1.0 Linux"]
-  M10 --> M11["M11 Windows"] --> M12["M12 Android"] --> M13["M13 Sincronia → aposentar KOFlibrary"]
-```
 
 ---
 
@@ -189,7 +164,7 @@ prints escolhidos, o selo novo no ícone e na abertura. Depois segue o M3.
 **Ondas (D27):** onda 1 = I.3, I.4, I.6 e I.7 juntos (não se tocam) → onda 2 = I.8 (cartão) → onda 3 = I.9 🧭 e o CP1.5.
 Detalhes e o esboço das ondas do M3 em [ORQUESTRACAO.md](ORQUESTRACAO.md#ondas-planejadas).
 
-## M3 — Núcleo Rust e biblioteca de verdade ⬜
+## M3 — Núcleo Rust e biblioteca de verdade 🟨
 
 > Cartões e ondas: [cartoes/m3/ONDAS.md](cartoes/m3/ONDAS.md) (13 cartões; a onda 0 é do orquestrador).
 
@@ -212,7 +187,7 @@ Detalhes e o esboço das ondas do M3 em [ORQUESTRACAO.md](ORQUESTRACAO.md#ondas-
 **Aceite (CP3):** tua pasta aparece com capas e títulos certos; renomear e mover um arquivo não perde nada; a busca
 acha por autor sem acento; abrir com 2.000 arquivos cumpre o orçamento.
 
-## M4 — Leitor de PDF ⬜
+## M4 — Leitor de PDF 🟨
 
 > Cartões e ondas: [cartoes/m4/ONDAS.md](cartoes/m4/ONDAS.md) (8 cartões; o motor sozinho na onda 1).
 
@@ -224,21 +199,21 @@ acha por autor sem acento; abrir com 2.000 arquivos cumpre o orçamento.
 - [x] Sumário (outline do PDF, no menu rápido)
 - [x] Busca no livro (Ctrl+F sem acento, lista de achados, "voltar" com Alt+←) — 30/11, falta o Marcelo conferir
 - [ ] Cortar margens
-- [ ] Temas que repintam a página (o Pintor do KOFlibrary, reescrito), brilho, contraste, luz quente
+- [x] Temas que repintam a página (o Pintor do KOFlibrary, reescrito, 102 temas), brilho, contraste, luz quente (M7/T1)
 - [ ] Posição exata salva
 - [ ] PDF escaneado (JPEG 2000, JBIG2)
 
 **Aceite (CP4):** teus PDFs grandes e escaneados abrem no orçamento; tema noite repinta sem estragar figuras; fechar
 e abrir volta na mesma página.
 
-## M5 — Leitor de EPUB ⬜
+## M5 — Leitor de EPUB 🟨
 
 - [x] epub.js (versão fixa) lendo o arquivo pela URL do Rust
 - [x] Conferido no app de verdade (WebKitGTK, Fedora): abrir, mudar de capítulo, tema da página, marcar com nota e
       voltar no lugar ao reabrir
 - [ ] Fonte, tamanho, entrelinha, margens, justificar; página ou rolagem; colunas na tela larga
 - [x] Sumário (toc, no menu rápido) e pular pra qualquer ponto (régua e "Ir para %")
-- [ ] Temas de leitura
+- [x] Temas de leitura (os mesmos do PDF, M7/T1)
 - [x] Busca no livro (Ctrl+F em todos os capítulos) — 30/11
 - [ ] Posição exata (CFI)
 
@@ -255,26 +230,38 @@ e abrir volta na mesma página.
 
 **Aceite (CP6):** uma série tua em CBZ e CBR na ordem certa; virar página < 100 ms; chegar no fim abre o próximo.
 
-## M7 — Marcações, notas e ligações ⬜
+## M7 — Marcações, notas e ligações ✅
 
-- [ ] Marca-texto no PDF e no EPUB (âncora que resiste a fonte e zoom); marcação de região no mangá
-- [ ] Cores com significado que você define
-- [ ] Nota na marcação; ajustar as pontas arrastando
-- [ ] Marcador de página e nota solta
-- [ ] Ligar uma marcação a outra (até de outro livro)
-- [ ] Tela de Notas com os dados reais: busca, filtros, ir pro trecho
-- [ ] Exportar Markdown
+> Fechado em 30/11. Cartões: [cartoes/m7/ONDAS.md](cartoes/m7/ONDAS.md) (T1 temas, M1 marcações, M2 citações).
+
+- [x] Temas da página: o Pintor do KOFlibrary portado, 102 temas, cor livre, brilho, contraste, luz quente (PDF e EPUB)
+- [x] Marca-texto no PDF e no EPUB, guardado no Rust, volta pintado ao reabrir
+- [x] Cores com significado que você define (Ajustes)
+- [x] Nota na marcação; menu do botão direito; painel "Notas deste livro"
+- [x] Marcador de página
+- [x] Selos de exercício (✓ ✗ ?) com placar (D33)
+- [x] Tela de Notas com os dados reais: busca, filtros, aba Citações, ir pro trecho, citação pronta (ABNT simples)
+- [x] Exportar Markdown (por livro ou pelo filtro); Ctrl+K e o Início acham as marcações
+
+**M7b — sobras (entram quando fizer falta, sem bloquear o M8):**
+- [ ] Ligar uma marcação a outra (até de outro livro): o dado e a exibição já existem, falta o jeito de criar
+- [ ] Ajustar as pontas da marcação arrastando
+- [ ] Nota solta (sem trecho)
+- [ ] Marcação de região no mangá (vai com o M6)
 
 **Aceite (CP7):** marcar e anotar num PDF e num EPUB; mudar a fonte do EPUB e a marcação continuar no lugar;
 ligar com outro livro; exportar e abrir o Markdown.
 
-## M8 — Estatísticas e metas ⬜
+## M8 — Estatísticas e metas 🟨
 
-- [ ] Sessões reais (só conta lendo de verdade)
-- [ ] Diário por dia e por aparelho (sem contar duas vezes)
-- [ ] Sequência (hoje sem leitura não quebra), recorde
-- [ ] Metas que você escolhe (período, o quê, quanto), várias
-- [ ] Calendário do ano, últimos 30 dias, por área, horário favorito, tempo restante pelo teu ritmo
+> Cartões e ondas: [cartoes/m8/ONDAS.md](cartoes/m8/ONDAS.md). Hoje a tela de Estatísticas no app de verdade só diz
+> que os dados reais ainda não chegaram: as sessões e o resumo existem só no exemplo em memória.
+
+- [x] Sessões reais no Rust (só conta com a janela visível e mexendo; grava a cada 5 min e ao esconder) — E1/E2
+- [x] Diário por dia local (D34) e com o aparelho guardado em cada sessão (pronto pra sincronia)
+- [x] Sequência (hoje sem leitura não quebra), recorde
+- [x] Metas que você escolhe (período, o quê, quanto), várias
+- [x] Calendário do ano, últimos 30 dias, por área, horário favorito, tempo restante pelo teu ritmo (na obra)
 - [ ] Retrospectiva do mês/ano
 
 **Aceite (CP8):** uma semana de uso real batendo com o que você leu.

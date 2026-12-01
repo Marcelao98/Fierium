@@ -13,6 +13,15 @@ describe('página da obra (estado)', () => {
         .map((o) => o.criadores[0]?.nome),
     ).toEqual(['Machado de Assis', 'Machado de Assis']);
   });
+  it('traz o ritmo das estatísticas pro "faltam" da obra', async () => {
+    const { s } = servicosDeTeste();
+    const e = criarObra(s);
+    const [o] = await s.chamar('obras.listar', { texto: 'iracema' });
+    await e.abrir(o!.id);
+    const r = await s.chamar('estatisticas.resumo', {});
+    expect(e.store.getState().ritmo).toBe(r.segundosPorPagina);
+    expect(r.segundosPorPagina).toBeGreaterThan(0); // o exemplo tem sessões com páginas
+  });
   it('favoritar avisa que a obra mudou', async () => {
     const { s } = servicosDeTeste();
     const e = criarObra(s);
