@@ -98,11 +98,11 @@ export function haQuanto(t: number, agora = Date.now()): string {
   return `há ${a} ${a === 1 ? 'ano' : 'anos'}`;
 }
 
-/** "≈ 2 h 10 min" pelo ritmo médio de 90 s por página. */
-export function tempoRestante(o: Obra): string | null {
+/** "≈ 2 h 10 min" pelo ritmo dado (segundos por página; sem ele, a média de 90 s). */
+export function tempoRestante(o: Obra, segundosPorPagina = 90): string | null {
   const e = o.edicoes[0];
   if (!e?.paginas) return null;
-  const min = Math.round(((1 - fracaoDe(o)) * e.paginas * 90) / 60);
+  const min = Math.round(((1 - fracaoDe(o)) * e.paginas * segundosPorPagina) / 60);
   if (min <= 0) return null;
   return min < 60 ? `≈ ${min} min` : `≈ ${Math.floor(min / 60)} h ${String(min % 60).padStart(2, '0')} min`;
 }

@@ -64,6 +64,26 @@ describe('leitor (estado)', () => {
     expect((await s.chamar('estatisticas.resumo', {})).hoje.segundos - antes).toBe(10);
     expect(ouvidos).toEqual(['sessao', 'obra']);
   });
+  it('grava aos pedaços (a cada 5 min e ao esconder) sem contar tempo nem página duas vezes', async () => {
+    const { l, s, dc } = await abrirDomCasmurro();
+    const ouvidos: number[] = [];
+    s.eventos.ouvir('sessao-registrada', ({ segundos }) => ouvidos.push(segundos));
+    const paginas = async () => (await s.chamar('estatisticas.resumo', {})).hoje.paginas;
+    const antes = await paginas();
+    for (let i = 0; i < 300; i++) l.tique();
+    await vi.waitFor(() => expect(ouvidos).toEqual([300]));
+    expect(l.sessao().segundos).toBe(0);
+    const total = dc.edicoes[0]!.paginas ?? 0;
+    l.posicaoMudou('x', 0.72); // andou 10% do livro
+    for (let i = 0; i < 20; i++) l.tique();
+    await l.guardar();
+    expect(ouvidos).toEqual([300, 20]);
+    expect((await paginas()) - antes).toBe(Math.round(0.1 * total));
+    for (let i = 0; i < 3; i++) l.tique();
+    await l.fechar(); // 3 s: pouco demais, não grava
+    expect(ouvidos).toEqual([300, 20]);
+    expect((await paginas()) - antes).toBe(Math.round(0.1 * total));
+  });
   it('posição grava com atraso e o que estava pendente grava ao fechar', async () => {
     vi.useFakeTimers();
     const { l, s, dc } = await abrirDomCasmurro();

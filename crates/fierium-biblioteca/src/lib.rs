@@ -10,9 +10,10 @@ use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
 use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
-const VERSAO_BANCO: i64 = 4;
+const VERSAO_BANCO: i64 = 5;
 
 mod edicao_meta;
+mod estatisticas;
 mod marcacoes;
 pub mod metadados;
 mod obras;
@@ -235,6 +236,9 @@ impl Biblioteca {
                      COMMIT;",
                 )
                 .map_err(bd)?;
+        }
+        if v < 5 {
+            estatisticas::migrar_v5(&mut self.bd)?;
         }
         debug_assert_eq!(
             self.bd

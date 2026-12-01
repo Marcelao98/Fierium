@@ -17,6 +17,7 @@ regras). Base: `local/descobrir`.
 |---|---|---|
 | 1 | [E1 núcleo das estatísticas](e1-nucleo.md) (Rust) | As sessões de leitura ficam guardadas de verdade; resumo e metas calculados no Rust |
 | 1 | [E2 leitura honesta e tela](e2-tela.md) (interface) | Tempo não se perde se o app fechar no meio; a tela de Estatísticas aparece no app; metas várias; "faltam ~3 h pelo teu ritmo" na obra |
+| ✅ | E1 e E2 | juntos em 30/11 (feitos na sessão principal) |
 | ⏸ | CP8a | `.rpm`/executável: o Marcelo lê alguns dias e confere hoje, semana, sequência e metas |
 | 2 | E3 retrospectiva do mês/ano | (contrato 🧭 na hora; depois do CP8a) |
 | — | Importar as estatísticas do KOFlibrary | fica no M9 (`docs/cartoes/PROXIMO.md`, item 3) |

@@ -1,5 +1,12 @@
 // Página da obra: a obra, as marcações dela, as coleções e as obras parecidas ("da mesma constelação").
-import type { Colecao, EstadoLeitura, Marcacao, Obra, SugestaoObra } from '@fierium/contratos';
+import {
+  fusoMinutos,
+  type Colecao,
+  type EstadoLeitura,
+  type Marcacao,
+  type Obra,
+  type SugestaoObra,
+} from '@fierium/contratos';
 import { createStore } from 'zustand/vanilla';
 import type { Servicos } from '../../nucleo/servicos';
 
@@ -10,6 +17,8 @@ export interface EstadoObra {
   parecidas: Obra[];
   sugestoes: SugestaoObra[];
   buscandoSugestoes: boolean;
+  /** o teu ritmo (segundos por página, das estatísticas); null sem sessões com páginas ainda */
+  ritmo: number | null;
 }
 
 const autor = (o: Obra) => o.criadores[0]?.nome ?? '';
@@ -40,19 +49,22 @@ export function criarObra(s: Servicos) {
     parecidas: [],
     sugestoes: [],
     buscandoSugestoes: false,
+    ritmo: null,
   }));
   let atual: string | null = null;
 
   async function abrir(id: string) {
     if (atual !== id) store.setState({ obra: null, marcacoes: [], sugestoes: [] });
     atual = id;
-    const [obra, marcacoes, colecoes, todas] = await Promise.all([
+    const [obra, marcacoes, colecoes, todas, resumo] = await Promise.all([
       s.chamar('obra.obter', { id }),
       s.chamar('marcacoes.listar', { obraId: id }),
       s.chamar('colecoes.listar', {}),
       s.chamar('obras.listar', {}),
+      s.chamar('estatisticas.resumo', { fusoMinutos: fusoMinutos(s.agora()) }),
     ]);
-    if (atual === id) store.setState({ obra, marcacoes, colecoes, parecidas: parecidas(obra, todas) });
+    if (atual === id)
+      store.setState({ obra, marcacoes, colecoes, parecidas: parecidas(obra, todas), ritmo: resumo.segundosPorPagina });
   }
   async function atualizar(m: { favorita?: boolean; estado?: EstadoLeitura }) {
     const o = store.getState().obra;
@@ -66,6 +78,7 @@ export function criarObra(s: Servicos) {
   };
   s.eventos.ouvir('marcacoes-mudaram', recarregar);
   s.eventos.ouvir('colecoes-mudaram', () => recarregar());
+  s.eventos.ouvir('sessao-registrada', (d) => recarregar(d));
   /** Junta outra obra nesta (as edições, as marcações e o progresso da outra vêm pra cá). */
   async function juntar(outraId: string) {
     const o = store.getState().obra;

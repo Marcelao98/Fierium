@@ -15,7 +15,7 @@
 | M4 | motor feito; faltam 02 (página dupla), 03, 04, 05, 07, 08 e conferir o 06 |
 | M7 | ✅ fechado em 30/11 (temas, marcações, citações, selos); sobras no M7b do ROADMAP |
 | M3c Descobrir | pronto pra testar (Gutenberg, filtro por idioma) |
-| M8 | 🟨 cartões E1 e E2 prontos pra despachar |
+| M8 | ⏸ E1 e E2 juntos (estatísticas de verdade no app); esperando o CP8a, depois E3 retrospectiva |
 | M5 → M6 → M9 → M10 | M5 adiantado (motor, temas, busca); o resto não começou (M9 inclui importar as estatísticas do KOFlibrary) |
 
 ## Ordem recomendada (cada item = um commit ou mais; ⏸ = parar)

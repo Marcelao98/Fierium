@@ -15,6 +15,8 @@ export interface EstadoLeitor {
 }
 
 const INATIVO_MS = 120_000;
+/** a cada 5 min de leitura contada a sessão é gravada (fechar o app no meio não perde o tempo) */
+const PEDACO_S = 300;
 
 export function criarLeitor(s: Servicos, visivel: () => boolean = () => !document.hidden) {
   const store = createStore<EstadoLeitor>(() => ({
@@ -57,23 +59,39 @@ export function criarLeitor(s: Servicos, visivel: () => boolean = () => !documen
     }, 800);
   }
 
+  /**
+   * Grava o pedaço lido desde o último registro (tempo e páginas) e zera o contador: vale ao fechar, a cada 5 min e
+   * quando a janela some. Menos de 5 s não grava (fica pro próximo pedaço).
+   */
+  async function registrar() {
+    const { obra } = store.getState();
+    if (!obra || sessao.segundos < 5) return;
+    const paginas = obra.edicoes.find((e) => e.id === sessao.edicaoId)?.paginas ?? 0;
+    const lidas = Math.max(0, Math.round((sessao.fracaoMax - sessao.fracaoInicio) * paginas));
+    const segundos = sessao.segundos;
+    sessao.segundos = 0;
+    sessao.fracaoInicio = sessao.fracaoMax;
+    try {
+      await s.chamar('sessao.registrar', {
+        edicaoId: sessao.edicaoId,
+        segundos,
+        paginas: lidas,
+        fusoMinutos: fusoMinutos(s.agora()),
+      });
+    } catch (e) {
+      sessao.segundos += segundos; // não perde: tenta de novo no próximo pedaço
+      throw e;
+    }
+    s.eventos.emitir('sessao-registrada', { obraId: obra.id, segundos });
+  }
+
   async function fechar() {
     const { obra } = store.getState();
     clearTimeout(gravar);
     if (pendente) await pendente().catch(() => undefined);
     pendente = null;
     if (!obra) return;
-    const paginas = obra.edicoes.find((e) => e.id === sessao.edicaoId)?.paginas ?? 0;
-    const lidas = Math.max(0, Math.round((sessao.fracaoMax - sessao.fracaoInicio) * paginas));
-    if (sessao.segundos >= 5) {
-      await s.chamar('sessao.registrar', {
-        edicaoId: sessao.edicaoId,
-        segundos: sessao.segundos,
-        paginas: lidas,
-        fusoMinutos: fusoMinutos(s.agora()),
-      });
-      s.eventos.emitir('sessao-registrada', { obraId: obra.id, segundos: sessao.segundos });
-    }
+    await registrar();
     s.eventos.emitir('obra-mudou', { obraId: obra.id });
     store.setState({ obra: null, fonte: null, marcacoes: [], selecionada: null });
   }
@@ -127,7 +145,10 @@ export function criarLeitor(s: Servicos, visivel: () => boolean = () => !documen
     mexeu: () => void (sessao.ultimoMovimento = s.agora()),
     tique() {
       if (visivel() && s.agora() - sessao.ultimoMovimento < INATIVO_MS) sessao.segundos++;
+      if (sessao.segundos >= PEDACO_S) void registrar().catch(() => undefined); // o aviso de erro já sai pelo cliente
     },
+    /** a janela sumiu (minimizou, trocou de aba, vai fechar): grava o que juntou */
+    guardar: () => registrar().catch(() => undefined),
     /** só pros testes e pro inspetor */
     sessao: () => ({ ...sessao }),
   };

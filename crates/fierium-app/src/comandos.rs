@@ -38,6 +38,9 @@ pub const NO_RUST: &[&str] = &[
     "marcacao.criar",
     "marcacao.atualizar",
     "marcacao.apagar",
+    "sessao.registrar",
+    "estatisticas.resumo",
+    "metas.salvar",
     "busca.tudo",
     "catalogo.buscar",
     "catalogo.item",
@@ -227,6 +230,12 @@ pub fn chamar(ctx: &Contexto, cmd: &str, a: Value) -> Result<Value, ErroFierium>
             b().marcacao_apagar(&args::<PorId>(a)?.id)?;
             json(Value::Null)
         }
+        "sessao.registrar" => {
+            b().sessao_registrar(&a)?;
+            json(Value::Null)
+        }
+        "estatisticas.resumo" => b().estatisticas_resumo(&a),
+        "metas.salvar" => b().metas_salvar(&a),
         "busca.tudo" => b().busca_tudo(&args::<Busca>(a)?.texto),
         // ----- catálogo público e rede (D30) -----
         "catalogo.buscar" => catalogo_buscar(ctx, &a),

@@ -1,6 +1,6 @@
 # Cartão m8/e1 · Núcleo das estatísticas (sessões, resumo e metas no Rust)
 
-**Estado:** a fazer
+**Estado:** junto (30/11)
 **Branch:** `agente/m8-e1`, saindo de `local/descobrir`
 **Depende de:** onda 0 (feita) · **Destrava:** CP8a, E3
 
@@ -56,9 +56,9 @@ pessoa leu de fato: hoje, semana, sequência, recorde, 365 dias, hora favorita, 
 
 ## Relatório (o executor preenche)
 
-- **Quem / quando:**
-- **Feito:**
-- **Arquivos:**
-- **Portões:**
-- **Prints:**
-- **Dúvidas / o que ficou de fora:**
+- **Quem / quando:** sessão principal (Claude), 30/11, a pedido do Marcelo ("pode fazer aqui")
+- **Feito:** `crates/fierium-biblioteca/src/estatisticas.rs` (migração v5: `sessoes`, `metas`, `local.aparelho`;
+  datas sem crate nova; resumo, metas e ritmo), os três comandos em `NO_RUST`, fim do `criarClienteSemSessoesDeDemonstracao`
+- **Portões:** `pnpm check:rust` verde (5 testes novos: datas, fuso 23h30 BRT, sequência/recorde/ritmo, metas, erros)
+- **Dúvidas / o que ficou de fora:** `metas.salvar` não recebe fuso (a tela recarrega o resumo com fuso logo depois);
+  "por área" no Rust é um reino só ("biblioteca") até as áreas reais chegarem

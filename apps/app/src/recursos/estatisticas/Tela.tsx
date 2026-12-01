@@ -74,6 +74,11 @@ export function TelaEstatisticas({ estatisticas }: { estatisticas: Estatisticas 
         <section className="painel f-cartao">
           <h2>Por área</h2>
           <div className="barras-reino">
+            {!r.porReino.length && (
+              <p style={{ color: 'var(--texto-3)', margin: 0 }}>
+                Nada ainda: abra um livro e o tempo lido aparece aqui.
+              </p>
+            )}
             {r.porReino.map((x) => (
               <div key={x.reino} className="barra-reino">
                 <span>{x.reino}</span>

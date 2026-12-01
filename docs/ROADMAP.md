@@ -27,7 +27,7 @@ entrega um pacote Linux pra testar.
 | 5 | M4 | Leitor de PDF | v0.4 | 🟨 motor, temas (Pintor), régua, sumário e busca feitos; faltam zoom/página dupla, cortar margens, escaneado e o aceite |
 | 5b | M3c | **Catálogo público na biblioteca (cinza → Baixar) + metadados de dentro do arquivo + capas** (D30) | v0.4.1 | ⏸ pronto pra testar: Gutenberg de verdade conferido (78.518 livros), Descobrir com coleções pelas estantes reais e andamento do catálogo na tela (D31) |
 | 6 | M7 | Marcações, notas e ligações (no PDF) **+ temas da página** — prioridade (D29), [cartões](cartoes/m7/ONDAS.md) | v0.5 | ✅ fechado 30/11 (sobras no M7b, abaixo) |
-| 7 | M8 | Estatísticas e metas reais — [cartões](cartoes/m8/ONDAS.md) | v0.6 | 🟨 **próximo**: cartões prontos |
+| 7 | M8 | Estatísticas e metas reais — [cartões](cartoes/m8/ONDAS.md) | v0.6 | ⏸ E1 e E2 juntos: esperando o CP8a (você ler uns dias); depois a retrospectiva |
 | 8 | M5 | Leitor de EPUB | v0.7 | 🟨 motor, temas, sumário e busca feitos e conferidos no Fedora; faltam fonte/margens/colunas e o CFI exato |
 | 9 | M6 | Leitor de mangá e HQ | v0.8 | ⬜ |
 | 10 | M9 | Backup e importar o KOFlibrary | v0.9 | ⬜ |
@@ -257,11 +257,11 @@ ligar com outro livro; exportar e abrir o Markdown.
 > Cartões e ondas: [cartoes/m8/ONDAS.md](cartoes/m8/ONDAS.md). Hoje a tela de Estatísticas no app de verdade só diz
 > que os dados reais ainda não chegaram: as sessões e o resumo existem só no exemplo em memória.
 
-- [ ] Sessões reais (só conta lendo de verdade)
-- [ ] Diário por dia e por aparelho (sem contar duas vezes)
-- [ ] Sequência (hoje sem leitura não quebra), recorde
-- [ ] Metas que você escolhe (período, o quê, quanto), várias
-- [ ] Calendário do ano, últimos 30 dias, por área, horário favorito, tempo restante pelo teu ritmo
+- [x] Sessões reais no Rust (só conta com a janela visível e mexendo; grava a cada 5 min e ao esconder) — E1/E2
+- [x] Diário por dia local (D34) e com o aparelho guardado em cada sessão (pronto pra sincronia)
+- [x] Sequência (hoje sem leitura não quebra), recorde
+- [x] Metas que você escolhe (período, o quê, quanto), várias
+- [x] Calendário do ano, últimos 30 dias, por área, horário favorito, tempo restante pelo teu ritmo (na obra)
 - [ ] Retrospectiva do mês/ano
 
 **Aceite (CP8):** uma semana de uso real batendo com o que você leu.

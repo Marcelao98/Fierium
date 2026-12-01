@@ -1,6 +1,6 @@
 # Cartão m8/e2 · Leitura honesta e a tela de Estatísticas no app
 
-**Estado:** a fazer
+**Estado:** junto (30/11)
 **Branch:** `agente/m8-e2`, saindo de `local/descobrir`
 **Depende de:** onda 0 (feita) · **Destrava:** CP8a
 
@@ -49,9 +49,11 @@ dá pra ter várias metas escolhendo período, o quê e quanto, e a página da o
 
 ## Relatório (o executor preenche)
 
-- **Quem / quando:**
-- **Feito:**
-- **Arquivos:**
-- **Portões:**
-- **Prints:**
-- **Dúvidas / o que ficou de fora:**
+- **Quem / quando:** sessão principal (Claude), 30/11
+- **Feito:** leitor grava aos pedaços (5 min, janela escondida, fechar; falha devolve o tempo pro contador); aviso
+  "estatísticas reais ainda não" removido (prop `estatisticasDisponiveis` saiu); "por área" vazio com frase; obra com
+  "≈ X restantes pelo seu ritmo" (`tempoRestante(obra, ritmo)`; sem ritmo, 90 s/página). Metas: criar várias e apagar
+  já existiam
+- **Portões:** `pnpm check` (49 na interface), `pnpm e2e --trace off` 24/24
+- **Dúvidas / o que ficou de fora:** editar uma meta = apagar e criar outra; o Início ainda usa 90 s/página no
+  "restantes no seu ritmo" (fronteira: o Início teria que buscar o resumo também)

@@ -13,6 +13,18 @@ Uma entrada por sessão de trabalho, **a mais nova em cima**. Modelo:
 **Onde parou:** estado exato e o próximo passo (e se está esperando o Marcelo).
 ```
 
+## 2026-11-30 · M8 · estatísticas de verdade no app (E1 + E2)
+
+**Pedido:** fazer os cartões E1 e E2 aqui mesmo, sem despachar.
+**Feito:** Rust `estatisticas.rs` (migração v5: sessões com dia/hora locais e aparelho, metas; resumo, metas e ritmo
+iguais ao exemplo em memória); `sessao.registrar`, `estatisticas.resumo`, `metas.salvar` no Rust; o app não descarta
+mais as sessões. Leitor grava aos pedaços (5 min, janela escondida, fechar). Tela de Estatísticas aparece no app
+(sem o aviso). Página da obra: "≈ X restantes pelo seu ritmo".
+**Medido / conferido:** `pnpm check` (49 na interface), `pnpm check:rust` (5 testes novos), `pnpm e2e --trace off` 24/24.
+**Deu errado / aprendido:** nada quebrou; o banco do Marcelo migra pra v5 ao abrir (cópia `fierium.db.v4.bak` ao lado).
+**Onde parou:** ⏸ CP8a — o Marcelo lê uns dias e confere hoje/semana/sequência/metas e o "restantes" na obra. Depois: E3
+retrospectiva do mês/ano.
+
 ## 2026-11-30 · M7 fechado, M8 começado · ROADMAP acertado e cartões das estatísticas
 
 **Pedido:** ver onde parou, abrir o app novo, fechar o M7, começar o M8 e tirar as inconsistências da documentação.
