@@ -19,6 +19,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        env:
+          # No Windows o pnpm ligava os arquivos direto no store e o tsc procurava os tipos do vitest lá (TS2307).
+          npm_config_package_import_method: ${{ runner.os == 'Windows' && 'copy' || 'auto' }}
       - name: Formato, lint (camadas e fronteiras), tipos e testes
         run: pnpm check
       - name: Build da interface (no Windows pega nome de arquivo que só difere em maiúscula)
