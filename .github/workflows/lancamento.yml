@@ -16,7 +16,7 @@ jobs:
             bundles: rpm,appimage
           - os: windows-2022
             bundles: nsis,msi
-          - os: macos-14
+          - os: macos-latest
             bundles: app,dmg
             alvo: --target universal-apple-darwin
     runs-on: ${{ matrix.os }}
