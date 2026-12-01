@@ -13,6 +13,19 @@ Uma entrada por sessão de trabalho, **a mais nova em cima**. Modelo:
 **Onde parou:** estado exato e o próximo passo (e se está esperando o Marcelo).
 ```
 
+## 2026-12-01 · M8 · EPUB: a rolagem passa de um capítulo pro outro
+
+**Pedido:** "não dá pra rolar depois da página 75" no Men at Arms.
+**Causa (medida no app real, pelo inspetor do WebKitGTK):** não era travamento. O leitor mostra um capítulo por vez
+(`flow: 'scrolled-doc'`) e a página 76 é o fim do capítulo 1; a moldura estava certa (texto 50835 px = moldura 50835 px).
+A rolagem acabava ali e só o botão › passava de capítulo.
+**Feito:** `motor-epub.ts` — continuar girando a roda no fim do capítulo (300 px de insistência) abre o próximo; no
+começo, subir abre o anterior já no fim. Teste e2e novo (falhou antes, passa depois). Tiradas as tentativas no chute
+(esticar moldura, diagnóstico de medidas).
+**Medido / conferido:** `pnpm check`, `pnpm e2e` (25); no app real com roda simulada: entrou no capítulo 2 e voltou pro fim do 1.
+**Aprendido:** pra ver o app real por dentro, compile uma cópia com `--features tauri/custom-protocol,tauri/devtools
+--target-dir target/inspecao` e rode com `WEBKIT_INSPECTOR_HTTP_SERVER=127.0.0.1:9222`; o protocolo é o do Web
+Inspector (mensagens embrulhadas em `Target.sendMessageToTarget`).
 ## 2026-12-01 · M8 · leitura honesta e testes por funcionalidade
 
 **Pedido:** rolar o livro por engano não pode contar como lido; uma parte de testes pra cada funcionalidade.

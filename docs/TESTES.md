@@ -10,7 +10,7 @@ App real: `pnpm build && cargo build --release -p fierium-app --features tauri/c
 | Funcionalidade | Teste automático | Conferir no app real |
 |---|---|---|
 | Leitor PDF: abrir, rolar, reabrir no lugar | `e2e/pdf.spec.ts`, `e2e/navegar.spec.ts` | rolar um PDF grande com a roda até o fim; fechar e reabrir |
-| Leitor EPUB: capítulo, CFI, reabrir | `e2e/epub.spec.ts`, `motor-epub.test.ts` | **rolar com a roda do mouse um capítulo longo até o fim, sem travar no meio**; setas ‹ › |
+| Leitor EPUB: capítulo, CFI, reabrir | `e2e/epub.spec.ts`, `motor-epub.test.ts` | **rolar com a roda do mouse um capítulo longo até o fim e continuar girando: entra no próximo capítulo; no começo, subir volta pro fim do anterior**; setas ‹ › |
 | Busca no livro, voltar | `busca.test.ts`, `e2e/busca-exercicios.spec.ts` | Ctrl+F num PDF e num EPUB reais; Alt+← |
 | Selos de exercício | `selos.test.ts`, Rust `selo_guarda_o_estado…` | modo V num PDF, placar na obra |
 | Marcações e notas | `e2e/marcacoes-*.spec.ts`, Rust `marcacoes.rs` | marcar com nota, fechar, reabrir pintado |

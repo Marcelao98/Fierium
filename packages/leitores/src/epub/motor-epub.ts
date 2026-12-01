@@ -182,6 +182,49 @@ export const motorEpub: MotorDeLeitura = {
     });
 
     const navegar = (dir: 1 | -1) => void (dir > 0 ? rendition.next() : rendition.prev());
+
+    // O leitor mostra um capítulo por vez: no fim dele a rolagem acaba. Continuar girando a roda pra baixo no fim (ou
+    // pra cima no começo) troca de capítulo; precisa insistir um pouco (BORDA px) pra um toque sem querer não pular.
+    const BORDA = 300;
+    let empurrado = 0;
+    let ultimoEmpurrao = 0;
+    let trocando = false;
+    /** roda com o contêiner já na borda: true = consumiu (empurrou pra outro capítulo) */
+    const rodaNaBorda = (caixa: HTMLElement, dy: number): boolean => {
+      const noFim = caixa.scrollTop + caixa.clientHeight >= caixa.scrollHeight - 2;
+      const noComeco = caixa.scrollTop <= 0;
+      const dir: 1 | -1 | 0 = dy > 0 && noFim ? 1 : dy < 0 && noComeco ? -1 : 0;
+      const agora = Date.now();
+      if (!dir || Math.sign(empurrado) !== dir || agora - ultimoEmpurrao > 1200) empurrado = 0;
+      if (!dir) return false;
+      ultimoEmpurrao = agora;
+      empurrado += dy;
+      if (trocando || Math.abs(empurrado) < BORDA) return true;
+      empurrado = 0;
+      trocando = true;
+      const fim = (): void => {
+        trocando = false;
+      };
+      if (dir > 0) rendition.next().then(fim, fim);
+      else
+        rendition.prev().then(() => {
+          // voltou: começa no fim do capítulo anterior, que é de onde a leitura vinha
+          const c = palco.querySelector<HTMLElement>('.epub-container');
+          if (c) c.scrollTop = c.scrollHeight;
+          fim();
+        }, fim);
+      return true;
+    };
+    palco.addEventListener(
+      'wheel',
+      (e: WheelEvent) => {
+        const caixa = palco.querySelector<HTMLElement>('.epub-container');
+        if (!caixa || e.ctrlKey) return;
+        const escala = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? caixa.clientHeight : 1;
+        if (rodaNaBorda(caixa, e.deltaY * escala)) e.preventDefault();
+      },
+      { passive: false },
+    );
     anterior.addEventListener('click', () => navegar(-1));
     proximo.addEventListener('click', () => navegar(1));
     const tecla = (e: KeyboardEvent) => {
@@ -247,6 +290,7 @@ export const motorEpub: MotorDeLeitura = {
           if (!caixa || e.ctrlKey) return;
           const escala = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? caixa.clientHeight : 1;
           e.preventDefault();
+          if (rodaNaBorda(caixa, e.deltaY * escala)) return;
           caixa.scrollBy({ left: e.deltaX * escala, top: e.deltaY * escala });
         },
         { passive: false },
