@@ -103,6 +103,14 @@ test('EPUB: abre o capítulo 1, passa pro próximo e reabre pelo CFI', async ({ 
   await page.keyboard.press('ArrowLeft');
   await expect(leitura(page).getByRole('heading', { name: 'Capítulo 2' })).toBeVisible();
 
+  // o capítulo não rola por dentro do iframe (no WebKit a roda do mouse grudava nessa rolagem e parava de descer):
+  // quem rola é só o contêiner de fora
+  const rolagemDoCapitulo = await page.evaluate(() => {
+    const f = document.querySelector('.fl-epub iframe') as HTMLIFrameElement;
+    return getComputedStyle(f.contentDocument!.documentElement).overflowY;
+  });
+  expect(rolagemDoCapitulo).toBe('hidden');
+
   const cfi = (await estado(page)).posicao;
   expect(cfi).toContain('epubcfi');
   await page.screenshot({ path: 'e2e/prints/epub-capitulo2.png' });

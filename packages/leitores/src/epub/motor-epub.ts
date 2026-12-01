@@ -175,6 +175,12 @@ export const motorEpub: MotorDeLeitura = {
       emitir();
     });
 
+    // o respiro embaixo do capítulo fica no contêiner que rola, não dentro do iframe (ver o RESPIRO em aparencia.ts)
+    rendition.on('rendered', () => {
+      const c = palco.querySelector<HTMLElement>('.epub-container');
+      if (c) c.style.paddingBottom = '4rem';
+    });
+
     const navegar = (dir: 1 | -1) => void (dir > 0 ? rendition.next() : rendition.prev());
     anterior.addEventListener('click', () => navegar(-1));
     proximo.addEventListener('click', () => navegar(1));

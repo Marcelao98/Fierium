@@ -13,6 +13,18 @@ Uma entrada por sessão de trabalho, **a mais nova em cima**. Modelo:
 **Onde parou:** estado exato e o próximo passo (e se está esperando o Marcelo).
 ```
 
+## 2026-12-01 · Leitor · EPUB parava de rolar no meio do capítulo (WebKit)
+
+**Pedido:** no app, rolando muito o EPUB (Men at Arms), uma hora a roda do mouse parava de descer.
+**Feito:** o epub.js mede a altura do capítulo até o fim do texto, sem o padding de baixo do `<body>` (4rem): sobrava
+uma rolagem de 64 px DENTRO do iframe, e no WebKitGTK a roda grudava nela e não passava pro contêiner. Agora o
+`<html>` do capítulo tem `overflow: hidden`, o body não tem respiro embaixo e o respiro foi pro `.epub-container`
+(`aparencia.ts`, `motor-epub.ts`). e2e do EPUB confere que o capítulo não rola por dentro.
+**Medido / conferido:** reproduzido com o livro real no Chromium (medindo): antes `docSH 76429 > iframe 76365`,
+depois iguais. O WebKit do Playwright não roda no Fedora (pede bibliotecas do Ubuntu): falta o Marcelo conferir no app.
+`pnpm check`, `pnpm e2e --trace off` 24/24.
+**Onde parou:** esperando o Marcelo rolar o Men at Arms até o fim de um capítulo no app.
+
 ## 2026-11-30 · M8 · estatísticas de verdade no app (E1 + E2)
 
 **Pedido:** fazer os cartões E1 e E2 aqui mesmo, sem despachar.
