@@ -1,5 +1,5 @@
 name: Lançamento
-# Uma tag `v*` (ex.: v0.3.0) gera os instaladores de Linux e Windows e publica uma versão no GitHub com eles.
+# Uma tag `v*` (ex.: v0.3.0) gera os instaladores de Linux, Windows e macOS e publica uma versão no GitHub com eles.
 on:
   push:
     tags: ['v*']
@@ -16,6 +16,9 @@ jobs:
             bundles: rpm,appimage
           - os: windows-2022
             bundles: nsis,msi
+          - os: macos-14
+            bundles: app,dmg
+            alvo: --target universal-apple-darwin
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -26,6 +29,9 @@ jobs:
           sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev libsoup-3.0-dev
       - name: Rust (versão do rust-toolchain.toml)
         run: rustup show active-toolchain || rustup toolchain install
+      - name: Alvos do Mac (app universal, Intel e Apple Silicon)
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
       - uses: Swatinem/rust-cache@v2
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v5
@@ -41,8 +47,9 @@ jobs:
           tagName: ${{ github.ref_name }}
           releaseName: 'Fierium ${{ github.ref_name }}'
           releaseBody: |
-            Versão de teste (em construção). Linux: `.rpm` (Fedora) ou `.AppImage`. Windows: o instalador `.exe` ou o `.msi`.
+            Versão de teste (em construção). Linux: `.rpm` (Fedora) ou `.AppImage`. Windows: o instalador `.exe` ou o `.msi`. macOS: o `.dmg` (Intel e Apple Silicon).
+            No Mac o app ainda não é assinado pela Apple: depois de arrastar pra Aplicativos, rode `xattr -cr /Applications/Fierium.app` no Terminal uma vez.
             O Windows pode avisar "editor desconhecido": o instalador ainda não é assinado. Clique em "Mais informações" → "Executar assim mesmo".
           releaseDraft: false
           prerelease: true
-          args: --bundles ${{ matrix.bundles }}
+          args: --bundles ${{ matrix.bundles }} ${{ matrix.alvo }}

@@ -1,0 +1,2 @@
+# Fim de linha sempre LF, inclusive no Windows (senão o checkout vira CRLF e o prettier do CI reprova tudo).
+* text=auto eol=lf
