@@ -237,6 +237,20 @@ export const motorEpub: MotorDeLeitura = {
       d.head.append(st);
       queueMicrotask(() => desenharSelos());
       d.addEventListener('keydown', tecla);
+      // A roda do mouse em cima do capítulo rola o contêiner de fora, por nossa conta. O WebKitGTK (o app no Linux)
+      // manda a roda pro documento do iframe e não repassa pro contêiner quando ele não rola (o capítulo tem
+      // overflow hidden, ver aparencia.ts): sem isto a leitura travava. Ctrl+roda fica com o navegador (zoom).
+      d.addEventListener(
+        'wheel',
+        (e: WheelEvent) => {
+          const caixa = palco.querySelector<HTMLElement>('.epub-container');
+          if (!caixa || e.ctrlKey) return;
+          const escala = e.deltaMode === 1 ? 40 : e.deltaMode === 2 ? caixa.clientHeight : 1;
+          e.preventDefault();
+          caixa.scrollBy({ left: e.deltaX * escala, top: e.deltaY * escala });
+        },
+        { passive: false },
+      );
       d.addEventListener('selectionchange', () => {
         // a seleção sumiu (clicou fora): avisa pra fechar o balão
         if (comSelecao && d.getSelection()?.isCollapsed) {

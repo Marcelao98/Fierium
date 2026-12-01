@@ -23,6 +23,9 @@ uma rolagem de 64 px DENTRO do iframe, e no WebKitGTK a roda grudava nela e não
 **Medido / conferido:** reproduzido com o livro real no Chromium (medindo): antes `docSH 76429 > iframe 76365`,
 depois iguais. O WebKit do Playwright não roda no Fedora (pede bibliotecas do Ubuntu): falta o Marcelo conferir no app.
 `pnpm check`, `pnpm e2e --trace off` 24/24.
+**Deu errado / aprendido:** só o `overflow: hidden` piorou no app: o WebKitGTK manda a roda pro documento do iframe
+e não repassa pro contêiner, então travou de vez. Agora o motor ouve a roda dentro do capítulo e rola o
+`.epub-container` por conta própria (Ctrl+roda fica com o zoom). Não confiar no encadeamento de rolagem do WebKit.
 **Onde parou:** esperando o Marcelo rolar o Men at Arms até o fim de um capítulo no app.
 
 ## 2026-11-30 · M8 · estatísticas de verdade no app (E1 + E2)
