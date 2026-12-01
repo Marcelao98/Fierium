@@ -20,6 +20,7 @@
 <p align="center">
   <a href="https://github.com/Marcelao98/Fierium/releases/latest"><img alt="Baixar pra Linux" src="https://img.shields.io/badge/Baixar-Linux_(.rpm_·_AppImage)-f1d9a0?style=for-the-badge&labelColor=0b0a1a&logo=linux&logoColor=f1d9a0"></a>
   <a href="https://github.com/Marcelao98/Fierium/releases/latest"><img alt="Baixar pra Windows" src="https://img.shields.io/badge/Baixar-Windows_(.exe_·_.msi)-a99be6?style=for-the-badge&labelColor=0b0a1a&logo=windows&logoColor=a99be6"></a>
+  <a href="https://github.com/Marcelao98/Fierium/releases/latest"><img alt="Baixar pra macOS" src="https://img.shields.io/badge/Baixar-macOS_(.dmg)-7cc7b4?style=for-the-badge&labelColor=0b0a1a&logo=apple&logoColor=7cc7b4"></a>
 </p>
 
 <p align="center">
@@ -37,9 +38,14 @@ Os instaladores ficam na [página de versões](https://github.com/Marcelao98/Fie
 | **Fedora** / openSUSE | `Fierium-*.x86_64.rpm` | `sudo dnf install ./Fierium-*.x86_64.rpm` |
 | **Qualquer Linux** | `Fierium_*_amd64.AppImage` | `chmod +x Fierium_*.AppImage` e abrir |
 | **Windows 10/11** | `Fierium_*_x64-setup.exe` (ou `.msi`) | abrir o instalador |
+| **macOS** (Intel e Apple Silicon) | `Fierium_*_universal.dmg` | arrastar pra Aplicativos e rodar o comando abaixo uma vez |
 
 > Ainda é **versão de teste**. No Windows, o instalador ainda não é assinado: se aparecer "O Windows protegeu o
 > computador", clique em **Mais informações → Executar assim mesmo**. Os seus arquivos nunca são alterados.
+>
+> No **macOS** o app também não é assinado pela Apple, e o Mac diz que ele "está danificado". Depois de arrastar pra
+> Aplicativos, abra o Terminal e rode uma vez: `xattr -cr /Applications/Fierium.app`. O Mac ainda é **experimental**:
+> é testado no Linux, não num Mac de verdade.
 
 ## O que é
 
@@ -161,7 +167,7 @@ pnpm install
 | `pnpm dev` | a interface no navegador (http://localhost:5180) com a biblioteca de exemplo |
 | `pnpm tauri dev` | o programa de verdade (Rust + interface) |
 | `pnpm pacote:linux` | gera `.deb` e AppImage em `target/release/bundle/` (no Fedora: `pnpm tauri build --bundles rpm`) |
-| `git tag v0.x.y && git push --tags` | o GitHub gera os instaladores de Linux e Windows e publica a versão |
+| `git tag v0.x.y && git push --tags` | o GitHub gera os instaladores de Linux, Windows e macOS e publica a versão |
 | `pnpm check` | formato, lint (camadas e fronteiras), tipos e testes da interface |
 | `pnpm check:rust` | formato, clippy e testes do Rust |
 | `pnpm e2e` | testes de fluxo no Chromium, com prints em `apps/app/e2e/prints/` |
