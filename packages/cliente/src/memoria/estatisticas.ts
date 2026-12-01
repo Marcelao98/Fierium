@@ -83,6 +83,8 @@ export function resumo(sessoes: Sessao[], obras: Obra[], metas: Meta[], agora: n
     const r = reinoDe.get(s.obraId) ?? 'Outros';
     porReino.set(r, (porReino.get(r) ?? 0) + s.segundos);
   }
+  const recentes = sessoes.filter((s) => s.paginas > 0 && s.inicio >= agora - 90 * DIA && s.inicio <= agora);
+  const pags = recentes.reduce((a, s) => a + s.paginas, 0);
   return {
     hoje: somar(diaInicio(agora)),
     semana: somar(inicioDoPeriodo('semana', agora)),
@@ -93,6 +95,7 @@ export function resumo(sessoes: Sessao[], obras: Obra[], metas: Meta[], agora: n
     metas: situacaoDasMetas(metas, sessoes, obras, agora),
     horaFavorita: max > 0 ? horas.indexOf(max) : null,
     porReino: [...porReino].map(([reino, segundos]) => ({ reino, segundos })).sort((a, b) => b.segundos - a.segundos),
+    segundosPorPagina: pags > 0 ? Math.round(recentes.reduce((a, s) => a + s.segundos, 0) / pags) : null,
   };
 }
 

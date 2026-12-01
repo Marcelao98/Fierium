@@ -177,6 +177,8 @@ export interface ResumoEstatisticas {
   /** 0..23, ou null sem dados */
   horaFavorita: number | null;
   porReino: { reino: string; segundos: number }[];
+  /** o teu ritmo: segundos por página nas sessões dos últimos 90 dias que viraram página; null sem dados (M8) */
+  segundosPorPagina: number | null;
 }
 
 export interface Limiar {
@@ -403,8 +405,12 @@ export interface Comandos {
   'marcacao.criar': [Omit<Marcacao, 'id' | 'criadaEm' | 'editadaEm'>, Marcacao];
   'marcacao.atualizar': [{ id: Id; cor?: string; nota?: string; etiquetas?: string[]; ligacoes?: Id[] }, Marcacao];
   'marcacao.apagar': [{ id: Id }, null];
-  'sessao.registrar': [{ edicaoId: Id; segundos: number; paginas: number }, null];
-  'estatisticas.resumo': [Record<string, never>, ResumoEstatisticas];
+  /**
+   * `fusoMinutos` = minutos a somar ao UTC pra chegar na hora local (Brasília = -180), o contrário do
+   * `getTimezoneOffset()`. O núcleo usa pra saber o dia e a hora locais da sessão (M8). Sem ele, conta em UTC.
+   */
+  'sessao.registrar': [{ edicaoId: Id; segundos: number; paginas: number; fusoMinutos?: number }, null];
+  'estatisticas.resumo': [{ fusoMinutos?: number }, ResumoEstatisticas];
   'metas.salvar': [{ metas: Meta[] }, SituacaoMeta[]];
   'config.ler': [Record<string, never>, Config];
   'config.gravar': [{ config: Config }, Config];
@@ -451,3 +457,8 @@ export type ArgsDe<C extends NomeComando> = Comandos[C][0];
 export type RespostaDe<C extends NomeComando> = Comandos[C][1];
 
 export const VERSAO_CONTRATO = 1;
+
+/** O `fusoMinutos` dos comandos de estatística: minutos a somar ao UTC pra dar a hora local naquele instante. */
+export function fusoMinutos(instante: number): number {
+  return -new Date(instante).getTimezoneOffset();
+}

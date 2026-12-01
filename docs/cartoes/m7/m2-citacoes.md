@@ -1,6 +1,6 @@
 # Cartão m7/m2 · Citações e o jeito de achar tudo depois
 
-**Estado:** em revisão
+**Estado:** junto (M7 fechado em 30/11)
 **Branch:** a mesma do M1 (sequencial)
 **Depende de:** M1 · **Destrava:** CP7a
 

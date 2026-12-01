@@ -13,6 +13,21 @@ Uma entrada por sessão de trabalho, **a mais nova em cima**. Modelo:
 **Onde parou:** estado exato e o próximo passo (e se está esperando o Marcelo).
 ```
 
+## 2026-11-30 · M7 fechado, M8 começado · ROADMAP acertado e cartões das estatísticas
+
+**Pedido:** ver onde parou, abrir o app novo, fechar o M7, começar o M8 e tirar as inconsistências da documentação.
+**Feito:** executável recompilado (estava sem os dois últimos commits). ROADMAP: tirada a tabela velha de marcos e o
+fluxograma da ordem antiga; M7 ✅ (com as sobras num M7b: criar ligação, ajustar pontas, nota solta, região no mangá);
+M3/M4/M5 🟨 com o que já está feito (temas, busca, sumário); M8 🟨 com cartões. Cartões do M7 → "junto". PROXIMO.md
+atualizado. Onda 0 do M8 🧭: `fusoMinutos?` em `sessao.registrar`/`estatisticas.resumo` (+ `fusoMinutos()` nos
+contratos) e `segundosPorPagina` no resumo (o exemplo em memória já calcula). Cartões `docs/cartoes/m8/` (E1 Rust,
+E2 tela, juntos).
+**Decidido:** D34 (o dia da sessão é o dia local de quando aconteceu).
+**Medido / conferido:** `pnpm check` verde (47 na interface, 46 nos leitores, 17 no cliente).
+**Deu errado / aprendido:** o ROADMAP dizia "M7 ⬜ próximo" com o M7 já juntado: ao fechar cartões, marcar o ROADMAP
+na mesma hora.
+**Onde parou:** despachar E1 e E2 (`pnpm despachar`, D28) → revisar e juntar → ⏸ CP8a (o Marcelo lê uns dias e confere).
+
 ## 2026-11-30 · Leitor · busca no livro, "voltar", número da página e selos de exercício
 
 **Pedido:** continuar o leitor: buscar dentro do livro, voltar pra onde se estava depois de pular, ver o número da

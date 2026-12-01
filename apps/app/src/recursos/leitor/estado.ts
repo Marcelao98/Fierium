@@ -1,7 +1,7 @@
 // O que está aberto no leitor: a obra, a fonte (texto ou arquivo), as marcações, a posição e o tempo lido.
 // O tempo só conta com a janela visível e a pessoa mexendo nos últimos 2 minutos (regra do KOFlibrary); a casca chama
 // `tique()` a cada segundo (os testes chamam na mão).
-import type { Ancora, FonteLeitura, Marcacao, Obra } from '@fierium/contratos';
+import { fusoMinutos, type Ancora, type FonteLeitura, type Marcacao, type Obra } from '@fierium/contratos';
 import { createStore } from 'zustand/vanilla';
 import type { Servicos } from '../../nucleo/servicos';
 
@@ -66,7 +66,12 @@ export function criarLeitor(s: Servicos, visivel: () => boolean = () => !documen
     const paginas = obra.edicoes.find((e) => e.id === sessao.edicaoId)?.paginas ?? 0;
     const lidas = Math.max(0, Math.round((sessao.fracaoMax - sessao.fracaoInicio) * paginas));
     if (sessao.segundos >= 5) {
-      await s.chamar('sessao.registrar', { edicaoId: sessao.edicaoId, segundos: sessao.segundos, paginas: lidas });
+      await s.chamar('sessao.registrar', {
+        edicaoId: sessao.edicaoId,
+        segundos: sessao.segundos,
+        paginas: lidas,
+        fusoMinutos: fusoMinutos(s.agora()),
+      });
       s.eventos.emitir('sessao-registrada', { obraId: obra.id, segundos: sessao.segundos });
     }
     s.eventos.emitir('obra-mudou', { obraId: obra.id });

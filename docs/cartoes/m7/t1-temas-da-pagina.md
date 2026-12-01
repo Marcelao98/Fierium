@@ -1,6 +1,6 @@
 # Cartão m7/t1 · Temas da página (o Pintor) — PDF e EPUB
 
-**Estado:** em revisão
+**Estado:** junto (M7 fechado em 30/11)
 **Branch:** a do executor (ex.: `codex/m7`), saindo de `claude/eloquent-fermat-z05qmh`
 **Depende de:** — · **Destrava:** M1, M2
 

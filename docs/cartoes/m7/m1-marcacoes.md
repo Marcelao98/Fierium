@@ -1,6 +1,6 @@
 # Cartão m7/m1 · Marcações no PDF e no EPUB, guardadas no Rust
 
-**Estado:** em revisão
+**Estado:** junto (M7 fechado em 30/11)
 **Branch:** a mesma do T1 (sequencial)
 **Depende de:** T1 · **Destrava:** M2
 
