@@ -159,6 +159,8 @@ struct Progresso {
     edicao_id: String,
     posicao: String,
     fracao: f64,
+    /// false = chegou aqui rolando (não marca como lida); sem o campo, vale como confirmada
+    confirmada: Option<bool>,
 }
 
 fn args<T: DeserializeOwned>(v: Value) -> Result<T, ErroFierium> {
@@ -203,7 +205,7 @@ pub fn chamar(ctx: &Contexto, cmd: &str, a: Value) -> Result<Value, ErroFierium>
         "edicao.separar" => b().edicao_separar(&args::<Edicao>(a)?.edicao_id),
         "progresso.salvar" => {
             let x: Progresso = args(a)?;
-            b().progresso_salvar(&x.edicao_id, &x.posicao, x.fracao)?;
+            b().progresso_salvar_lido(&x.edicao_id, &x.posicao, x.fracao, x.confirmada.unwrap_or(true))?;
             json(Value::Null)
         }
         "pastas.listar" => b().pastas_listar(),

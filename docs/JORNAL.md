@@ -13,6 +13,17 @@ Uma entrada por sessão de trabalho, **a mais nova em cima**. Modelo:
 **Onde parou:** estado exato e o próximo passo (e se está esperando o Marcelo).
 ```
 
+## 2026-12-01 · M8 · leitura honesta e testes por funcionalidade
+
+**Pedido:** rolar o livro por engano não pode contar como lido; uma parte de testes pra cada funcionalidade.
+**Feito:** `apps/app/src/recursos/leitor/leitura-honesta.ts` (puro): balde de crédito de páginas e confirmação de fim;
+o `estado.ts` do leitor usa ele; `progresso.salvar` ganhou `confirmada` (Rust `progresso_salvar_lido`: sem confirmar,
+98% não marca lida e uma obra já lida continua lida). Regra de testes no AGENTS.md/PLANO.md e `docs/TESTES.md`.
+**Decidido:** D35.
+**Medido / conferido:** `pnpm check` (56 na interface), `pnpm check:rust`, `pnpm e2e --trace off`.
+**Onde parou:** rolagem do EPUB ainda não reproduzida no app real (o livro não estava aberto; teclas virtuais foram
+pro terminal em vez do app). Próximo: o Marcelo abre o livro com o mouse em cima e a roda virtual (uinput) roda.
+
 ## 2026-12-01 · Leitor · EPUB parava de rolar no meio do capítulo (WebKit)
 
 **Pedido:** no app, rolando muito o EPUB (Men at Arms), uma hora a roda do mouse parava de descer.

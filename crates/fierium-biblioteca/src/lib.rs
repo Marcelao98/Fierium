@@ -658,6 +658,18 @@ impl Biblioteca {
     }
 
     pub fn progresso_salvar(&self, edicao_id: &str, posicao: &str, fracao: f64) -> Result<(), ErroFierium> {
+        self.progresso_salvar_lido(edicao_id, posicao, fracao, true)
+    }
+
+    /// `confirmada` = a pessoa leu até aqui (ficou no fim). Sem confirmação, chegar a 98% não marca a obra como lida
+    /// (rolar por engano até o fim não termina o livro); uma obra já lida continua lida.
+    pub fn progresso_salvar_lido(
+        &self,
+        edicao_id: &str,
+        posicao: &str,
+        fracao: f64,
+        confirmada: bool,
+    ) -> Result<(), ErroFierium> {
         if !(0.0..=1.0).contains(&fracao) {
             return Err(ErroFierium::argumento("fracao", "tem que ficar entre 0 e 1"));
         }
@@ -678,7 +690,7 @@ impl Biblioteca {
                 params![edicao_id, posicao, fracao, t],
             )
             .map_err(bd)?;
-        if fracao >= LIDA {
+        if fracao >= LIDA && confirmada {
             self.bd
                 .execute(
                     "UPDATE obras SET estado='lida', ultima_leitura=?2, terminada_em=COALESCE(terminada_em, ?2)
@@ -689,9 +701,9 @@ impl Biblioteca {
         } else {
             self.bd
                 .execute(
-                    "UPDATE obras SET estado='lendo', ultima_leitura=?2
-                     WHERE id = (SELECT obra_id FROM edicoes WHERE id = ?1)",
-                    params![edicao_id, t],
+                    "UPDATE obras SET estado = CASE WHEN estado = 'lida' AND ?3 THEN 'lida' ELSE 'lendo' END,
+                     ultima_leitura=?2 WHERE id = (SELECT obra_id FROM edicoes WHERE id = ?1)",
+                    params![edicao_id, t, fracao >= LIDA],
                 )
                 .map_err(bd)?;
         }
@@ -810,6 +822,12 @@ mod testes {
         assert_eq!(n(&lim["esquecidas"]), 3);
         let obras = b.obras_listar(&json!({ "ordem": "titulo" })).unwrap();
         let ed = |i: usize| obras[i]["edicoes"][0]["id"].as_str().unwrap().to_string();
+        // chegar no fim rolando (sem confirmar) não termina o livro; ficar no fim (confirmada) termina
+        b.progresso_salvar_lido(&ed(1), "9", 1.0, false).unwrap();
+        assert_eq!(
+            b.obra_obter(obras[1]["id"].as_str().unwrap()).unwrap()["relacao"]["estado"],
+            "lendo"
+        );
         b.progresso_salvar(&ed(1), "9", 1.0).unwrap();
         std::thread::sleep(std::time::Duration::from_millis(3));
         b.progresso_salvar(&ed(0), "3", 0.2).unwrap();

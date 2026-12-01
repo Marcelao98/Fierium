@@ -16,6 +16,7 @@ App real: `pnpm build && cargo build --release -p fierium-app --features tauri/c
 | Marcações e notas | `e2e/marcacoes-*.spec.ts`, Rust `marcacoes.rs` | marcar com nota, fechar, reabrir pintado |
 | Temas da página | `e2e/pagina.spec.ts` | trocar tema num PDF e num EPUB |
 | Estatísticas e metas (M8) | Rust `estatisticas.rs` (fuso, sequência, metas), `leitor/estado.test.ts` (gravar aos pedaços), `obra/estado.test.ts` (ritmo) | ler 1 min, fechar, ver "hoje"; criar meta; "restantes pelo seu ritmo" na obra |
+| Leitura honesta (rolar por engano não conta) | `leitor/leitura-honesta.test.ts`, `leitor/estado.test.ts`, Rust `lib.rs` (`progresso_salvar_lido`) | rolar um livro até o fim rápido: não vira "lida" nem soma páginas; ficar ~8 s no fim: vira lida |
 | Catálogo / Descobrir | `e2e/catalogo.spec.ts`, Rust `fierium-catalogo` | buscar com filtro de idioma, baixar |
 | Pastas e varredura | `e2e/pastas.spec.ts`, Rust `lib.rs` | adicionar pasta, livro novo aparece ao abrir |
 

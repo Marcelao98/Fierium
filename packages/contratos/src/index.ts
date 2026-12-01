@@ -400,7 +400,11 @@ export interface Comandos {
   'colecao.criar': [{ nome: string; descricao: string; matiz: number }, Colecao];
   'colecao.definirObras': [{ id: Id; obraIds: Id[] }, Colecao];
   'edicao.abrir': [{ edicaoId: Id }, FonteLeitura];
-  'progresso.salvar': [{ edicaoId: Id; posicao: string; fracao: number }, null];
+  /**
+   * `confirmada` (padrão true): a pessoa leu até aqui de verdade. Com false, chegar a 98% NÃO marca a obra como lida
+   * (rolagem por engano; o leitor só confirma quando a pessoa fica no fim — leitura-honesta.ts).
+   */
+  'progresso.salvar': [{ edicaoId: Id; posicao: string; fracao: number; confirmada?: boolean }, null];
   'marcacoes.listar': [{ obraId?: Id; cor?: string; texto?: string }, Marcacao[]];
   'marcacao.criar': [Omit<Marcacao, 'id' | 'criadaEm' | 'editadaEm'>, Marcacao];
   'marcacao.atualizar': [{ id: Id; cor?: string; nota?: string; etiquetas?: string[]; ligacoes?: Id[] }, Marcacao];
